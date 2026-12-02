@@ -101,11 +101,15 @@ class TcHreflang extends TcBase {
 	}
 
 	function test_disable_hreflang_for_one_lang_leaves_too_few() {
-		// MiniSkelet has only en+cs. Disabling "cs" leaves 1 active locale
-		// → not enough for hreflang to make sense → no tags at all.
+		// Disable every configured language except the default ("en"), leaving
+		// only 1 active locale → not enough for hreflang to make sense → no tags at all.
 		$ctrl = $this->client->get("main/index");
 
-		$ctrl->_hreflang_disabled_langs = ["cs"];
+		$langs = $GLOBALS["ATK14_GLOBAL"]->getSupportedLangs();
+		$langs = array_combine($langs,$langs);
+		unset($langs["en"]);
+
+		$ctrl->_hreflang_disabled_langs = array_values($langs);
 		$this->_invoke_setup_hreflang($ctrl);
 
 		$link_tags = $ctrl->head_tags->getLinkTags();
@@ -115,14 +119,20 @@ class TcHreflang extends TcBase {
 	// --- _set_lang_noindex() — sibling language has noindex ---
 
 	function test_set_lang_noindex_on_2lang_site_suppresses_all_hreflang() {
-		// MiniSkelet has only en+cs. Marking cs as noindex leaves 1 active locale
-		// → not enough for hreflang → no tags at all.
+		// Mark every configured language except the default ("en") as noindex,
+		// leaving only 1 active locale → not enough for hreflang → no tags at all.
 		$ctrl = $this->client->get("main/index");
 		$ctrl->head_tags = new HeadTags();
 
 		$method_noindex = new ReflectionMethod($ctrl, "_set_lang_noindex");
 		$method_noindex->setAccessible(true);
-		$method_noindex->invoke($ctrl, "cs");
+
+		$langs = $GLOBALS["ATK14_GLOBAL"]->getSupportedLangs();
+		$langs = array_combine($langs,$langs);
+		unset($langs["en"]);
+		foreach($langs as $lang){
+			$method_noindex->invoke($ctrl, $lang);
+		}
 
 		$method = new ReflectionMethod($ctrl, "_setup_hreflang_for_head_tags");
 		$method->setAccessible(true);
