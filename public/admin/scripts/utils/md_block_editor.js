@@ -383,13 +383,14 @@ window.UTILS.MDBlockEditor = class {
 
   /**
    * Toolbar buttons editing the source (formatting, Insert...) are disabled in the block view,
-   * only switching the view and fullscreen are left; formatting buttons are enabled while a block is edited
+   * only switching the view, fullscreen and the form's save buttons (md_editor_save_buttons.js) are left;
+   * formatting buttons are enabled while a block is edited
    * @param {Boolean} disabled
    */
   setToolbarDisabled( disabled ) {
     let keep = [ "edit", "preview", "fullscreen" ];
     [ ...this.container.querySelectorAll( ".md-toolbar button, .md-toolbar .md-btn-file" ) ].forEach( el => {
-      if ( keep.indexOf( el.dataset.btn ) >= 0 || el === this.button || el.closest( ".dropdown-menu" ) || el.dataset.btnname === "insert_dropdown" ) {
+      if ( keep.indexOf( el.dataset.btn ) >= 0 || el === this.button || el.closest( ".dropdown-menu, .md-save-buttons" ) || el.dataset.btnname === "insert_dropdown" ) {
         return;
       }
       el.classList.toggle( "disabled", disabled );
