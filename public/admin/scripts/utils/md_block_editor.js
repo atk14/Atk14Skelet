@@ -2593,7 +2593,15 @@ window.UTILS.MDBlockEditor = class {
 
   onKeyDown( e ) {
     if ( e.key === "Escape" && this.menu ) {
+      e.preventDefault(); // handled, so it doesn't leave the fullscreen too (see md_editor_fullscreen.js)
+      // the focus goes back to the block (or the button) the menu was opened from, not to the page,
+      // so the next Esc deselects the block before leaving the fullscreen
+      let anchor = this.menuAnchor;
       this.closeMenu();
+      let back = anchor && anchor.isConnected ? ( anchor.closest( ".md-block[data-path]" ) || anchor ) : null;
+      if ( back ) {
+        back.focus( { preventScroll: true } );
+      }
       return;
     }
     if ( e.target.closest( "textarea, input, select, [contenteditable]" ) ) {

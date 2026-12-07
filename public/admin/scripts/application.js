@@ -188,6 +188,7 @@
 } );
 				UTILS.MDBlockEditor.init();
 				UTILS.MDEditorSaveButtons.init();
+				UTILS.MDEditorFullscreen.init(); // Esc leaves the fullscreen
 				new UTILS.MDEditorResizer(); // after the block views are created, it manages their heights too
 				if( document.getElementById( "layout-designer" ) ) {
 					new UTILS.LayoutDesigner();
