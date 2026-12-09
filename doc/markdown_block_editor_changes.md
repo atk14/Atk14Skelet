@@ -39,6 +39,7 @@ All new, in `public/admin/scripts/utils/`. The models have no DOM and are tested
 | `dialog.js` | `UTILS.Dialog`: native `<dialog>` helpers with fallbacks for Invoker Commands and `closedby`. | editor |
 | `css_class_editor.js`, `inline_style_editor.js` | A class attribute as chips, a style attribute as rows of declarations; used by all designers. | editor |
 | `typography_editor.js` | Typography panel (alignment, weight, italics) as classes; class map from `window.typographyEditorConfig`. | editor |
+| `full_width_editor.js` | A switch "Full width of the screen" in the inspector of `[div]` and `[row]`, adds/removes the class from `MD_BLOCK_EDITOR_CONFIG["full_width"]`; shown only when enabled. | editor |
 
 ## JavaScript – designers
 
@@ -116,7 +117,7 @@ All new except `layout_designer.js`. Each registers itself in `MDEditorInserts`;
 | File | Change | Belongs to |
 |---|---|---|
 | `gulpfile-admin.js` | The new scripts in `applicationScripts` (order matters); task `generate-fa-icons-admin` (`fa_icons.json` from `@fortawesome/fontawesome-free` metadata) added to the build; `scripts-admin` finishes when both bundles are written. | project (integration) |
-| `config/settings.php` | `MD_BLOCK_EDITOR_CONFIG`: the project's configuration of the editor, so far `breakpoints` of the web's grid (the layout designer's widths per breakpoint, the Custom CSS block's tabs; keep them equal to the web's `$grid-breakpoints`). Rendered as `window.mdBlockEditorConfig` by `app/views/admin/shared/layout/_md_block_editor_config.tpl` (**new**). | editor/PHP (setting) |
+| `config/settings.php` | `MD_BLOCK_EDITOR_CONFIG`: the project's configuration of the editor, `breakpoints` of the web's grid (the layout designer's widths per breakpoint, the Custom CSS block's tabs; keep them equal to the web's `$grid-breakpoints`) and `full_width` (enabled, class name). Rendered as `window.mdBlockEditorConfig` by `app/views/admin/shared/layout/_md_block_editor_config.tpl` (**new**). | editor/PHP (setting) |
 | `public/admin/images/icon-tabs.svg` | **New.** Icon of the tab designer. | editor |
 
 ## Tests and documentation

@@ -20,7 +20,7 @@
  * _layout_designer.scss
  * _layout_designer.tpl
  * dialog.js (a native <dialog>), Bootstrap 4+ (styles)
- * css_class_editor.js, inline_style_editor.js, typography_editor.js (optional; the inspector of the block view)
+ * css_class_editor.js, inline_style_editor.js, typography_editor.js, full_width_editor.js (optional; the inspector of the block view)
  * 
  */
 window.UTILS = window.UTILS || { };
@@ -182,6 +182,9 @@ window.UTILS.LayoutDesigner = class {
     let editors = this.attrsInspector( fields, options, null, tags.row.attrs, false );
     container.appendChild( fields );
     this.typographyInspector( container, editors );
+    if ( window.UTILS.FullWidthEditor ) {
+      window.UTILS.FullWidthEditor.attach( container, editors.classEditor ); // only when the web's layout can do it
+    }
     return true;
   }
 

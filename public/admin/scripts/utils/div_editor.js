@@ -15,7 +15,7 @@
  *
  * Dependencies:
  *
- * md_shortcodes.js, md_editor_inserts.js, css_class_editor.js, inline_style_editor.js, typography_editor.js (optional)
+ * md_shortcodes.js, md_editor_inserts.js, css_class_editor.js, inline_style_editor.js, typography_editor.js, full_width_editor.js (optional)
  * _div_editor_modal.tpl (the dialog and the template of the inspector's fields)
  * dialog.js (a native <dialog>), Bootstrap 4+ (styles)
  */
@@ -147,6 +147,9 @@ window.UTILS.DivEditor = class {
     container.appendChild( fields );
     if ( window.UTILS.TypographyEditor ) {
       window.UTILS.TypographyEditor.attach( container, classEditor, styleEditor );
+    }
+    if ( window.UTILS.FullWidthEditor ) {
+      window.UTILS.FullWidthEditor.attach( container, classEditor ); // only when the web's layout can do it
     }
     return true;
   }

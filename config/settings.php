@@ -53,8 +53,11 @@ definedef("ARTICLE_BODY_MAX_WIDTH",825);
 // breakpoints: the web's grid breakpoints above xs, ascending, min widths in px; keep them the same as $grid-breakpoints
 //   of the web (public/styles/_bootstrap_variables.scss). Used by the layout designer (widths of [col] per breakpoint)
 //   and by the Custom CSS block (tabs of @media (min-width: ...)).
+// full_width: whether the web's layout can stretch a block across the whole width of the viewport (enabled)
+//   and the class doing it (class); the web's styles must define the class.
 definedef("MD_BLOCK_EDITOR_CONFIG",[
 	"breakpoints" => ["sm" => 576, "md" => 768, "lg" => 992, "xl" => 1200],
+	"full_width" => ["enabled" => false, "class" => "fullwidth"],
 ]);
 
 definedef("SIGN_UP_FOR_NEWSLETTER_ENABLED",true);
