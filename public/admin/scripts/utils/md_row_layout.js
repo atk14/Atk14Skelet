@@ -10,6 +10,9 @@
  *   // "[row]\n[col class=\"col-12 col-xs-12 col-sm-12 col-md-4 col-lg-4 col-xl-4\" defaultclasses=0]A[/col]\n[col]B[/col]\n[/row]"
  *
  * Sizes are spans 1-12 for breakpoints xs, sm, md, lg, xl; 0 means a hidden column.
+ * The breakpoints above xs come from the project's configuration (window.mdBlockEditorConfig.breakpoints,
+ * the setting MD_BLOCK_EDITOR_CONFIG), so a grid with other breakpoints (e.g. xxl) works too;
+ * sm, md, lg, xl when there is none. Classes of breakpoints not configured are kept as the column's own ones.
  *
  * Dependencies: md_shortcodes.js
  * Works in the browser (window.UTILS.MDRowLayout) and in Node.js (module.exports).
@@ -18,11 +21,39 @@
 
   let MDShortcodes = ( typeof module !== "undefined" && module.exports ) ? require( "./md_shortcodes.js" ) : root.UTILS.MDShortcodes;
 
-  let BREAKPOINTS = [ "xs", "sm", "md", "lg", "xl" ];
+  let DEFAULT_BREAKPOINTS = [ "sm", "md", "lg", "xl" ];
+  let customBreakpoints = null; // set by setBreakpoints()
+
+  // names of the breakpoints, xs first
+  let breakpoints = () => {
+    let names = customBreakpoints;
+    let config = root && root.mdBlockEditorConfig;
+    if ( !names && config && config.breakpoints ) {
+      names = Object.keys( config.breakpoints );
+    }
+    return [ "xs" ].concat( ( names || DEFAULT_BREAKPOINTS ).filter( name => name !== "xs" ) );
+  };
+
+  // alternatives of the breakpoints' names for regular expressions
+  let pattern = () => breakpoints().map( name => name.replace( /[^a-z0-9]/gi, "\\$&" ) ).join( "|" );
 
   let MDRowLayout = {
 
-    breakpoints: BREAKPOINTS,
+    /**
+     * Names of the breakpoints, xs first: [ "xs", "sm", "md", "lg", "xl" ]
+     * @returns {Array}
+     */
+    get breakpoints() {
+      return breakpoints();
+    },
+
+    /**
+     * Sets the breakpoints above xs instead of the configured ones (tests); null goes back to the configuration
+     * @param {Array|null} names - e.g. [ "sm", "md", "lg", "xl", "xxl" ]
+     */
+    setBreakpoints( names ) {
+      customBreakpoints = names ? names.slice() : null;
+    },
 
     /**
      * Classes a [col] gets from DrInk Markdown unless it has defaultclasses=0
@@ -52,18 +83,22 @@
       let spans = {};
       let display = {};
       let extra = [];
+      let bps = pattern();
+      let spanRe = new RegExp( "^col(?:-(" + bps + "))?-(\\d{1,2})$" );
+      let autoRe = new RegExp( "^col(?:-(?:" + bps + "))?(?:-auto)?$" );
+      let displayRe = new RegExp( "^d(?:-(" + bps + "))?-(none|block)$" );
       for ( let cls of classes ) {
         let m;
-        if ( ( m = cls.match( /^col(?:-(xs|sm|md|lg|xl))?-(\d{1,2})$/ ) ) ) {
+        if ( ( m = cls.match( spanRe ) ) ) {
           let bp = m[ 1 ] || "xs";
           let span = parseInt( m[ 2 ], 10 );
           if ( span < 1 || span > 12 || ( spans[ bp ] !== undefined && spans[ bp ] !== span ) ) {
             return null;
           }
           spans[ bp ] = span;
-        } else if ( /^col(?:-(?:xs|sm|md|lg|xl))?(?:-auto)?$/.test( cls ) ) {
+        } else if ( autoRe.test( cls ) ) {
           return null; // auto width
-        } else if ( ( m = cls.match( /^d(?:-(xs|sm|md|lg|xl))?-(none|block)$/ ) ) ) {
+        } else if ( ( m = cls.match( displayRe ) ) ) {
           display[ m[ 1 ] || "xs" ] = m[ 2 ];
         } else if ( extra.indexOf( cls ) < 0 ) {
           extra.push( cls );
@@ -73,7 +108,7 @@
       let sizes = {};
       let span = 12;
       let hidden = false;
-      BREAKPOINTS.forEach( bp => {
+      breakpoints().forEach( bp => {
         if ( spans[ bp ] !== undefined ) {
           span = spans[ bp ];
         }
@@ -94,7 +129,7 @@
     classesFromSizes( sizes ) {
       let classes = [];
       let hidden = false;
-      BREAKPOINTS.forEach( bp => {
+      breakpoints().forEach( bp => {
         let span = sizes[ bp ];
         if ( span === 0 ) {
           hidden = true;
@@ -117,7 +152,7 @@
     },
 
     sameSizes( a, b ) {
-      return BREAKPOINTS.every( bp => a[ bp ] === b[ bp ] );
+      return breakpoints().every( bp => a[ bp ] === b[ bp ] );
     },
 
     /**
@@ -133,7 +168,8 @@
      * @returns {Boolean}
      */
     isLayoutClass( cls ) {
-      return /^col(?:-(?:xs|sm|md|lg|xl))?(?:-(?:\d{1,2}|auto))?$/.test( cls ) || /^d(?:-(?:xs|sm|md|lg|xl))?-(?:none|block)$/.test( cls );
+      let bps = pattern();
+      return new RegExp( "^col(?:-(?:" + bps + "))?(?:-(?:\\d{1,2}|auto))?$" ).test( cls ) || new RegExp( "^d(?:-(?:" + bps + "))?-(?:none|block)$" ).test( cls );
     },
 
     /**

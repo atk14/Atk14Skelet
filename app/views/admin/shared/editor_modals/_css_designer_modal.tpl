@@ -1,12 +1,9 @@
 {*
  * Modal for inserting or editing a Custom CSS block (a <style> element), see public/admin/scripts/utils/css_designer.js
  *
- * The breakpoints come from MARKDOWN_CSS_BREAKPOINTS (config/settings.php), the same as the web's grid has.
+ * The breakpoints come from window.mdBlockEditorConfig (MD_BLOCK_EDITOR_CONFIG in config/settings.php), the same as the web's grid has.
  *}
 <script>
-  window.cssdesignerConfig = {
-    breakpoints: [{foreach $smarty.const.MARKDOWN_CSS_BREAKPOINTS as $name => $min} { name: "{$name|escape:"javascript"}", min: {$min+0} }{if !$min@last},{/if}{/foreach} ]
-  };
   window.cssdesignerTexts = {
     title: "{t escape=javascript}Custom CSS{/t}",
     insert: "{t escape=javascript}Insert{/t}",

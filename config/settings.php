@@ -47,9 +47,15 @@ definedef("WEBP_FORMAT_SUPPORTED",true);
 
 definedef("ARTICLE_BODY_MAX_WIDTH",825);
 
-// Breakpoints offered by the Custom CSS block of the Markdown editor (tabs of @media (min-width: ...)), in px;
-// keep them the same as $grid-breakpoints of the web (public/styles/_bootstrap_variables.scss)
-definedef("MARKDOWN_CSS_BREAKPOINTS",["sm" => 576, "md" => 768, "lg" => 992, "xl" => 1200]);
+// Configuration of the admin Markdown block editor for this project's web,
+// rendered as window.mdBlockEditorConfig (app/views/admin/shared/layout/_md_block_editor_config.tpl)
+//
+// breakpoints: the web's grid breakpoints above xs, ascending, min widths in px; keep them the same as $grid-breakpoints
+//   of the web (public/styles/_bootstrap_variables.scss). Used by the layout designer (widths of [col] per breakpoint)
+//   and by the Custom CSS block (tabs of @media (min-width: ...)).
+definedef("MD_BLOCK_EDITOR_CONFIG",[
+	"breakpoints" => ["sm" => 576, "md" => 768, "lg" => 992, "xl" => 1200],
+]);
 
 definedef("SIGN_UP_FOR_NEWSLETTER_ENABLED",true);
 

@@ -11,11 +11,15 @@
 
  <script>
   window.layoutDesignerTexts = {
-    titleXL: '{!"display"|icon} {t}XL - Large desktop{/t}',
-    titleLG: '{!"laptop"|icon} {t}LG - Laptop{/t}',
-    titleMD: '{!"tablet-screen-button"|icon} {t}MD - Tablet{/t}',
-    titleSM: '{!"tablet-screen-button"|icon} {t}SM - Small tablet{/t}',
-    titleXS: '{!"mobile-screen-button"|icon} {t}XS - Phone{/t}',
+    {* titles of the breakpoints' editors (HTML); a configured breakpoint without a title shows its name and width *}
+    titles: {
+      xxl: '{!"display"|icon} {t escape=javascript}XXL - Extra large desktop{/t}',
+      xl: '{!"display"|icon} {t escape=javascript}XL - Large desktop{/t}',
+      lg: '{!"laptop"|icon} {t escape=javascript}LG - Laptop{/t}',
+      md: '{!"tablet-screen-button"|icon} {t escape=javascript}MD - Tablet{/t}',
+      sm: '{!"tablet-screen-button"|icon} {t escape=javascript}SM - Small tablet{/t}',
+      xs: '{!"mobile-screen-button"|icon} {t escape=javascript}XS - Phone{/t}'
+    },
     wrongPaste: "{t}Cannot paste columns: Number of pasted columns do not match number of current columns.{/t}",
     insert: "{t escape=javascript}Insert{/t}",
     save: "{t escape=javascript}Save{/t}",

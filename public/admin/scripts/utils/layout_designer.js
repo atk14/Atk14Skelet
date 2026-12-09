@@ -5,6 +5,8 @@
  * Registered in UTILS.MDEditorInserts: offered in the "Insert" dropdown of MD editors, in the "Add block" menu
  * of the block view and as the editor of [row] blocks. When an existing [row] is edited, only widths of its columns
  * are changed (see md_row_layout.js): content of the columns and their other attributes are kept.
+ * There is an editor for every breakpoint of the web's grid (UTILS.MDRowLayout.breakpoints, configured by
+ * MD_BLOCK_EDITOR_CONFIG), the largest first; titles of the breakpoints are in window.layoutDesignerTexts.titles.
  * 
  * Usage:
  * 
@@ -26,15 +28,12 @@ window.UTILS = window.UTILS || { };
 window.UTILS.LayoutDesigner = class {
   designer;                               // container
   countSelector;                          // HTML select element for number of columns
-  rowXL;                                  // editors for all breakpoints
-  rowLG;
-  rowMD;
-  rowSM;
-  rowXS;
+  breakpoints = [];                       // names of the breakpoints, xs first (UTILS.MDRowLayout.breakpoints)
   static inspectorCount = 0;
   designerModal;                          // modal selector
   columnCount = 0;                        // current number of columns
-  rows = [];                              // array for editors
+  rows = [];                              // editors of the breakpoints, the largest first
+  rowsByBreakpoint = {};                  // the same by the breakpoint's name
   copyMDButton;                           // button to copy Markdown code
   copyHTMLButton;                         //  button to copy HTML code
   storage = sessionStorage;               // storage to use - sessionStorage or LocalStorage
@@ -69,15 +68,13 @@ window.UTILS.LayoutDesigner = class {
     // create Layout button in toolbars of all MD editors
     this.attachToolbarButtons();
 
-    // Create editors for each breakpoint
-    this.rowXL = new window.UTILS.LayoutDesignerRow( "rowXL", this.texts.titleXL, false );
-    this.rowLG = new window.UTILS.LayoutDesignerRow( "rowLG", this.texts.titleLG, false );
-    this.rowMD = new window.UTILS.LayoutDesignerRow( "rowMD", this.texts.titleMD, false );
-    this.rowSM = new window.UTILS.LayoutDesignerRow( "rowSM", this.texts.titleSM, false );
-    this.rowXS = new window.UTILS.LayoutDesignerRow( "rowXS", this.texts.titleXS, true );
-
-    // Put them to array for easy access
-    this.rows = [ this.rowXL, this.rowLG, this.rowMD, this.rowSM, this.rowXS ];
+    // Create editors for each breakpoint, the largest first; columns are stacked on xs by default
+    this.breakpoints = window.UTILS.MDRowLayout.breakpoints;
+    this.rows = this.breakpoints.slice().reverse().map( bp => {
+      let row = new window.UTILS.LayoutDesignerRow( "layout_designer_row_" + bp, this.breakpointTitle( bp ), bp === "xs" );
+      this.rowsByBreakpoint[ bp ] = row;
+      return row;
+    } );
 
     // Handler for colummn count select
     this.countSelector.addEventListener( "change", () => {
@@ -120,6 +117,23 @@ window.UTILS.LayoutDesigner = class {
     this.resetBtn.addEventListener( "click", () => {
       this.reset();
     } )
+  }
+
+  /**
+   * Title of the editor of a breakpoint (HTML): from the texts, or its name and minimal width
+   * @param {String} bp - "md"
+   * @returns {String}
+   */
+  breakpointTitle( bp ) {
+    let titles = this.texts.titles || {};
+    if ( titles[ bp ] ) {
+      return titles[ bp ];
+    }
+    let config = window.mdBlockEditorConfig && window.mdBlockEditorConfig.breakpoints;
+    let min = config && config[ bp ];
+    let title = document.createElement( "span" );
+    title.textContent = bp.toUpperCase() + ( min ? " – " + min + "px+" : "" );
+    return title.outerHTML;
   }
 
   /**
@@ -253,7 +267,7 @@ window.UTILS.LayoutDesigner = class {
     this.edited = options.raw ? window.UTILS.MDRowLayout.parse( options.raw ) : null;
     if ( this.edited ) {
       let data = { cellsNumber: this.edited.cells.length };
-      window.UTILS.MDRowLayout.breakpoints.forEach( bp => {
+      this.breakpoints.forEach( bp => {
         data[ bp ] = { sizes: this.edited.cells.map( cell => cell.sizes[ bp ] ), key: bp };
       } );
       this.importSizes( data );
@@ -266,14 +280,14 @@ window.UTILS.LayoutDesigner = class {
 
   /**
    * Widths of the columns per breakpoint
-   * @returns {Array} [ { xs, sm, md, lg, xl } ]
+   * @returns {Array} [ { xs, sm, md, lg, xl } ] (the configured breakpoints)
    */
   cellSizes() {
     let data = this.exportSizes();
     let cells = [];
     for ( let i = 0; i < this.columnCount; i++ ) {
       let sizes = {};
-      window.UTILS.MDRowLayout.breakpoints.forEach( bp => {
+      this.breakpoints.forEach( bp => {
         sizes[ bp ] = data[ bp ].sizes[ i ];
       } );
       cells.push( sizes );
@@ -328,11 +342,9 @@ window.UTILS.LayoutDesigner = class {
    */
   exportSizes() {
     let exportObject = {};
-    exportObject.xl = { sizes: this.rowXL.sizes, key: "xl" };
-    exportObject.lg = { sizes: this.rowLG.sizes, key: "lg" };
-    exportObject.md = { sizes: this.rowMD.sizes, key: "md" };
-    exportObject.sm = { sizes: this.rowSM.sizes, key: "sm" };
-    exportObject.xs = { sizes: this.rowXS.sizes, key: "xs" };
+    this.breakpoints.forEach( bp => {
+      exportObject[ bp ] = { sizes: this.rowsByBreakpoint[ bp ].sizes, key: bp };
+    } );
     exportObject.cellsNumber = this.columnCount;
     return exportObject;
   }
@@ -372,18 +384,18 @@ window.UTILS.LayoutDesigner = class {
 
   /**
    * Imports and displays data generated by exportSizes
-   * Used when loading saved data from storage
+   * Used when loading saved data from storage; a breakpoint missing in the data (saved with other breakpoints) keeps even widths
    * @param {Object} 
    */
   importSizes( data ) {
     this.reset();
     this.countSelector.selectedIndex = data.cellsNumber - 1;
     this.changeColumnCount();
-    this.rowXL.sizes = data.xl.sizes;
-    this.rowLG.sizes = data.lg.sizes;
-    this.rowMD.sizes = data.md.sizes;
-    this.rowSM.sizes = data.sm.sizes;
-    this.rowXS.sizes = data.xs.sizes;
+    this.breakpoints.forEach( bp => {
+      if ( data[ bp ] && data[ bp ].sizes.length === this.columnCount ) {
+        this.rowsByBreakpoint[ bp ].sizes = data[ bp ].sizes;
+      }
+    } );
   }
 
   /**

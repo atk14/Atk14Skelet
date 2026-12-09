@@ -139,4 +139,26 @@ module.exports = {
     code = MDRowLayout.serialize( model, [ S( 12, 12, 12, 12, 12 ), S( 12, 12, 12, 12, 12 ) ] );
     assert.equal( code, "[row]\n[col class=\"col-12 col-xs-12 col-sm-12 col-md-12 col-lg-12 col-xl-12\" defaultclasses=0]A[/col]\n[col class=\"col-12 col-xs-12 col-sm-12 col-md-12 col-lg-12 col-xl-12\" defaultclasses=0]\nB\n\nB2\n\nD\n[/col]\n[/row]" );
   },
+
+  test_configured_breakpoints() {
+    assert.deepEqual( MDRowLayout.breakpoints, [ "xs", "sm", "md", "lg", "xl" ] );
+    MDRowLayout.setBreakpoints( [ "sm", "md", "lg", "xl", "xxl" ] );
+    try {
+      assert.deepEqual( MDRowLayout.breakpoints, [ "xs", "sm", "md", "lg", "xl", "xxl" ] );
+      var sizes = { xs: 12, sm: 12, md: 6, lg: 4, xl: 3, xxl: 0 };
+      assert.equal( MDRowLayout.classesFromSizes( sizes ), "col-12 col-xs-12 col-sm-12 col-md-6 col-lg-4 col-xl-3 d-xxl-none" );
+      assert.deepEqual( MDRowLayout.sizesFromClasses( MDRowLayout.classesFromSizes( sizes ).split( " " ) ).sizes, sizes );
+      assert.ok( MDRowLayout.isLayoutClass( "col-xxl-2" ) );
+      // default classes are inherited by the added breakpoint
+      assert.deepEqual( MDRowLayout.parse( "[row][col]A[/col][col]B[/col][/row]" ).cells[ 0 ].sizes, { xs: 12, sm: 12, md: 6, lg: 6, xl: 6, xxl: 6 } );
+
+      // without lg and xl their classes are the column's own ones
+      MDRowLayout.setBreakpoints( [ "sm", "md" ] );
+      assert.ok( !MDRowLayout.isLayoutClass( "col-lg-4" ) );
+      assert.deepEqual( MDRowLayout.sizesFromClasses( [ "col-md-6", "col-lg-4" ] ), { sizes: { xs: 12, sm: 12, md: 6 }, extra: [ "col-lg-4" ] } );
+    } finally {
+      MDRowLayout.setBreakpoints( null );
+    }
+    assert.deepEqual( MDRowLayout.breakpoints, [ "xs", "sm", "md", "lg", "xl" ] );
+  },
 };

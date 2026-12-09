@@ -102,21 +102,21 @@ All new except `layout_designer.js`. Each registers itself in `MDEditorInserts`;
 | File | Change | Belongs to |
 |---|---|---|
 | `app/views/admin/shared/layout/_md_block_editor_texts.tpl` | **New.** UI strings of the block view (`window.mdBlockEditorTexts`). | editor/PHP |
-| `app/views/admin/shared/editor_modals/*` | **New.** Dialogs and inspector `<template>`s of the designers, each with its `window.*Texts`; `_css_designer_modal.tpl` renders `MARKDOWN_CSS_BREAKPOINTS`, `_typography_editor.tpl` the class map. | editor/PHP |
+| `app/views/admin/shared/editor_modals/*` | **New.** Dialogs and inspector `<template>`s of the designers, each with its `window.*Texts`; `_typography_editor.tpl` renders the class map. | editor/PHP |
 | `editor_modals/_linklist_inserter_modal.tpl` | Lists link lists (`LinkList::FindAll()`). | project |
 | `editor_modals/_iobject_inserter_modal.tpl` | Needs `iobjects_for` (the edited record). | project |
 | `editor_modals/_layout_designer.tpl` | Moved from `app/views/admin/shared/_layout_designer.tpl` (**removed**), converted to a dialog. | editor/PHP |
 | `app/views/admin/shared/_editor_modals.tpl` | **New.** Renders all dialogs; replaces `{render partial="admin/shared/layout_designer"}`. | project (integration) |
 | `app/views/admin/{application,articles,pages}/edit.tpl`, `create_new.tpl` | Render `shared/editor_modals` (with `iobjects_for` where the record has iobjects; the generic `application/edit.tpl` decides by `$has_iobjects` from `TraitCrudActions`). | project (integration) |
 | `app/views/admin/{articles,pages}/edit.xhr.tpl` | `UTILS.EditFormReplacer.replace()` instead of `$form.replaceWith()`. Every derived project's edit form with MD editors needs the same change. | project (integration) |
-| `app/layouts/admin/default.tpl` | Renders `_md_block_editor_texts.tpl`. | project (integration) |
+| `app/layouts/admin/default.tpl` | Renders `_md_block_editor_config.tpl` and `_md_block_editor_texts.tpl`. | project (integration) |
 
 ## Build, configuration, assets
 
 | File | Change | Belongs to |
 |---|---|---|
 | `gulpfile-admin.js` | The new scripts in `applicationScripts` (order matters); task `generate-fa-icons-admin` (`fa_icons.json` from `@fortawesome/fontawesome-free` metadata) added to the build; `scripts-admin` finishes when both bundles are written. | project (integration) |
-| `config/settings.php` | `MARKDOWN_CSS_BREAKPOINTS` (breakpoints of the Custom CSS block; keep them equal to the web's `$grid-breakpoints`). | editor/PHP (setting) |
+| `config/settings.php` | `MD_BLOCK_EDITOR_CONFIG`: the project's configuration of the editor, so far `breakpoints` of the web's grid (the layout designer's widths per breakpoint, the Custom CSS block's tabs; keep them equal to the web's `$grid-breakpoints`). Rendered as `window.mdBlockEditorConfig` by `app/views/admin/shared/layout/_md_block_editor_config.tpl` (**new**). | editor/PHP (setting) |
 | `public/admin/images/icon-tabs.svg` | **New.** Icon of the tab designer. | editor |
 
 ## Tests and documentation

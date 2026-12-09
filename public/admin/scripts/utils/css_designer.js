@@ -3,8 +3,8 @@
  * Inserts a Custom CSS block (a <style> element in the Markdown source) or edits it.
  * The CSS is edited in tabs: rules for all widths and one tab for every breakpoint of the web's grid,
  * whose CSS is written as @media (min-width: ...) (see md_css_model.js); or as a whole ("Whole code").
- * The breakpoints come from the setting MARKDOWN_CSS_BREAKPOINTS (rendered in _css_designer_modal.tpl),
- * they must be the same as the web's ones.
+ * The breakpoints come from window.mdBlockEditorConfig.breakpoints (the setting MD_BLOCK_EDITOR_CONFIG,
+ * rendered in shared/layout/_md_block_editor_config.tpl), they must be the same as the web's ones.
  * Registered in UTILS.MDEditorInserts, so it's offered in the "Insert" dropdown of MD editors,
  * in the "Add block" menu of the block view and as the editor of <style> blocks:
  * in the dialog, or in the inspector of the block view (inspect()) where changes apply as they are typed.
@@ -51,7 +51,7 @@ window.UTILS.CssFields = class {
     self.instances.push( this );
 
     this.texts = window.cssdesignerTexts;
-    this.breakpoints = window.cssdesignerConfig.breakpoints;
+    this.breakpoints = window.UTILS.CssDesigner.breakpoints();
     this.options = options;
     let fields = document.getElementById( "cssdesigner_fields" ).content.cloneNode( true );
     let q = selector => fields.querySelector( selector );
@@ -249,8 +249,13 @@ window.UTILS.CssDesigner = class {
     this.saveBtn.addEventListener( "click", () => this.saveCode() );
   }
 
+  /**
+   * The web's breakpoints: [ { name: "sm", min: 576 }, ... ] ascending
+   * @returns {Array}
+   */
   static breakpoints() {
-    return window.cssdesignerConfig ? window.cssdesignerConfig.breakpoints : [];
+    let config = window.mdBlockEditorConfig && window.mdBlockEditorConfig.breakpoints;
+    return Object.keys( config || {} ).map( name => ( { name: name, min: parseFloat( config[ name ] ) } ) ).sort( ( a, b ) => a.min - b.min );
   }
 
   /**
