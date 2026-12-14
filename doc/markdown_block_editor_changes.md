@@ -118,7 +118,7 @@ All new except `layout_designer.js`. Each registers itself in `MDEditorInserts`;
 | File | Change | Belongs to |
 |---|---|---|
 | `gulpfile-admin.js` | The new scripts in `applicationScripts` (order matters); task `generate-fa-icons-admin` (`fa_icons.json` from `@fortawesome/fontawesome-free` metadata) added to the build; `styles-admin` also compiles `md_preview_content.scss`; `scripts-admin` finishes when both bundles are written. | project (integration) |
-| `config/settings.php` | `MD_BLOCK_EDITOR_CONFIG`: the project's configuration of the editor, `breakpoints` of the web's grid (the layout designer's widths per breakpoint, the Custom CSS block's tabs; keep them equal to the web's `$grid-breakpoints`) and `full_width` (enabled, class name). Rendered as `window.mdBlockEditorConfig` by `app/views/admin/shared/layout/_md_block_editor_config.tpl` (**new**). | editor/PHP (setting) |
+| `config/settings.php` | `MD_BLOCK_EDITOR_CONFIG`: the project's configuration of the editor, `breakpoints` of the web's grid (the layout designer's widths per breakpoint, the Custom CSS block's tabs; keep them equal to the web's `$grid-breakpoints`) `full_width` (enabled, class name) and `background_color` (the background of the block view and the preview, an inline style; null = the web's `$body-bg`). Rendered as `window.mdBlockEditorConfig` by `app/views/admin/shared/layout/_md_block_editor_config.tpl` (**new**). | editor/PHP (setting) |
 | `public/admin/images/icon-tabs.svg` | **New.** Icon of the tab designer. | editor |
 
 ## Tests and documentation

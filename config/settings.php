@@ -55,9 +55,12 @@ definedef("ARTICLE_BODY_MAX_WIDTH",825);
 //   and by the Custom CSS block (tabs of @media (min-width: ...)).
 // full_width: whether the web's layout can stretch a block across the whole width of the viewport (enabled)
 //   and the class doing it (class); the web's styles must define the class.
+// background_color: the background the web's content sits on, for the block view and the preview (an inline style
+//   of .md-preview__viewport), e.g. "#f8f9fa"; null = the web's $body-bg (public/admin/styles/md_preview_content.scss).
 definedef("MD_BLOCK_EDITOR_CONFIG",[
 	"breakpoints" => ["sm" => 576, "md" => 768, "lg" => 992, "xl" => 1200],
 	"full_width" => ["enabled" => false, "class" => "fullwidth"],
+	"background_color" => null,
 ]);
 
 definedef("SIGN_UP_FOR_NEWSLETTER_ENABLED",true);

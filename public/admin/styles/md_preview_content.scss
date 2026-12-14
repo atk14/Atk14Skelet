@@ -32,6 +32,7 @@
   line-height: $line-height-base;
   color: $body-color;
   text-align: left;
+  background-color: $body-bg; // MD_BLOCK_EDITOR_CONFIG["background_color"] overrides it (an inline style)
 
   a:not(.btn) {
     color: $link-color;

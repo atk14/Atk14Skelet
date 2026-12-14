@@ -30,6 +30,8 @@ window.UTILS.initializeMarkdonEditors = function() {
 						if ( window.UTILS.MDPreviewStyles ) {
 							// custom CSS applies to the preview only
 							window.UTILS.MDPreviewStyles.apply( el.parentElement.querySelector( ".md-preview" ) );
+							// the configured background of the web's content
+							window.UTILS.MDPreviewStyles.applyBackground( el.parentElement.querySelector( ".md-preview .md-preview__viewport" ) );
 						}
 						window.UTILS.initSwiper();
 						window.UTILS.PreviewModeToggle.init( el.parentElement.querySelector( ".md-preview" ) );

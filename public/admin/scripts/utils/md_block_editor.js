@@ -229,6 +229,7 @@ window.UTILS.MDBlockEditor = class {
     this.element.innerHTML = "<div class=\"md-preview__viewport preview--desktop md-blocks-list\" data-list=\"\"></div>";
     this.mdPreview.after( this.element );
     this.viewport = this.element.querySelector( ".md-preview__viewport" );
+    window.UTILS.MDPreviewStyles.applyBackground( this.viewport ); // the configured background of the web's content
     window.UTILS.PreviewModeToggle.init( this.element );
     // layouts of nested lists depend on the preview width (see adaptLayouts())
     this.element.querySelector( ".preview-mode-toggler" ).addEventListener( "click", () => {

@@ -11,6 +11,12 @@
  *
  *   UTILS.MDPreviewStyles.apply( previewElement );
  *
+ * The background of the viewport comes from the project's configuration (window.mdBlockEditorConfig.background_color,
+ * the setting MD_BLOCK_EDITOR_CONFIG), as an inline style; without it the stylesheet's one applies
+ * (the web's $body-bg, see md_preview_content.scss):
+ *
+ *   UTILS.MDPreviewStyles.applyBackground( viewportElement );
+ *
  * Uses the browser's CSS parser (a constructed CSSStyleSheet).
  */
 window.UTILS = window.UTILS || { };
@@ -27,6 +33,18 @@ window.UTILS.MDPreviewStyles = class {
 
   // controls of the block view inside the viewport (see md_block_editor.js)
   static limits = ".md-block__toolbar, .md-block__placeholder, .md-block__add, .md-block__bar, .md-block__editor, .md-block__source, .md-blocks__append, .md-blocks__menu, .md-blocks__message";
+
+  /**
+   * Sets the configured background color on the viewport (an inline style; the browser ignores an invalid color)
+   * @param {Element} viewport - .md-preview__viewport
+   */
+  static applyBackground( viewport ) {
+    let config = window.mdBlockEditorConfig;
+    let color = config && config.background_color;
+    if ( viewport && color ) {
+      viewport.style.backgroundColor = String( color );
+    }
+  }
 
   /**
    * Rewrites the <style> elements in the element (the ones not rewritten yet)

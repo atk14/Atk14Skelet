@@ -2,10 +2,12 @@
  * Configuration of the Markdown block editor for this project, from MD_BLOCK_EDITOR_CONFIG (config/settings.php):
  *   window.mdBlockEditorConfig = {
  *     breakpoints: { sm: 576, md: 768, lg: 992, xl: 1200 },
- *     full_width: { enabled: false, class: "fullwidth" }
+ *     full_width: { enabled: false, class: "fullwidth" },
+ *     background_color: null
  *   }
  * breakpoints are read by md_row_layout.js and layout_designer.js (widths of columns per breakpoint) and css_designer.js (@media tabs);
- * full_width says whether the web's layout can stretch a block across the whole viewport, and by which class.
+ * full_width says whether the web's layout can stretch a block across the whole viewport, and by which class;
+ * background_color is the background of the block view and the preview (md_preview_styles.js, applyBackground()).
  * Translations of the UI are elsewhere (_md_block_editor_texts.tpl, the editor_modals templates).
  *}
 <script>
