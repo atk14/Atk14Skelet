@@ -148,6 +148,9 @@ window.UTILS.DivEditor = class {
     if ( window.UTILS.TypographyEditor ) {
       window.UTILS.TypographyEditor.attach( container, classEditor, styleEditor );
     }
+    if ( window.UTILS.ColorEditor ) {
+      window.UTILS.ColorEditor.attach( container, classEditor, styleEditor );
+    }
     if ( window.UTILS.FullWidthEditor ) {
       window.UTILS.FullWidthEditor.attach( container, classEditor ); // only when the web's layout can do it
     }

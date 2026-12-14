@@ -24,7 +24,8 @@ var vendorStyles = [
 	"node_modules/bootstrap-markdown-editor-4/dist/css/bootstrap-markdown-editor.min.css",
 	"node_modules/@fortawesome/fontawesome-free/css/all.css",
 	"node_modules/animate.css/animate.css",
-	"node_modules/swiper/swiper-bundle.min.css"
+	"node_modules/swiper/swiper-bundle.min.css",
+	"node_modules/@melloware/coloris/dist/coloris.css" // custom colors in the block view's inspector (color_editor.js)
 ];
 var vendorScripts = [
 	"node_modules/jquery/dist/jquery.js",
@@ -39,6 +40,7 @@ var vendorScripts = [
 	"node_modules/popper.js/dist/umd/popper.js",
 	"node_modules/autocompleter/autocomplete.js",
 	"node_modules/swiper/swiper-bundle.js", // needed for md preview
+	"node_modules/@melloware/coloris/dist/umd/coloris.js", // custom colors in the block view's inspector (color_editor.js)
 ];
 
 var applicationScripts = [
@@ -79,6 +81,7 @@ var applicationScripts = [
 	"public/admin/scripts/utils/div_editor.js",
 	"public/admin/scripts/utils/collapse_designer.js",
 	"public/admin/scripts/utils/typography_editor.js",
+	"public/admin/scripts/utils/color_editor.js",
 	"public/admin/scripts/utils/full_width_editor.js",
 	"public/admin/scripts/utils/spacer_editor.js",
 	"public/admin/scripts/utils/css_designer.js",

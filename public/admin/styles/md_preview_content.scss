@@ -24,6 +24,20 @@
 
 @import "node_modules/bootstrap/scss/mixins";
 
+// The web's palette for the colors in the inspector of the block view (public/admin/scripts/utils/color_editor.js):
+// the names of $theme-colors (including the colors a project adds to it) and their values. Prefixed, the admin's
+// own Bootstrap custom properties (--primary...) have the admin's colors.
+$md-theme-color-names: "";
+@each $name, $value in $theme-colors {
+  $md-theme-color-names: $md-theme-color-names + " " + $name;
+}
+:root {
+  --md-theme-colors: #{$md-theme-color-names};
+  @each $name, $value in $theme-colors {
+    --md-theme-color-#{$name}: #{$value};
+  }
+}
+
 .md-preview__viewport {
   // the base typography of the web's body (reboot is left out, see above)
   font-family: $font-family-base;

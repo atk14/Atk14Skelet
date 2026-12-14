@@ -22,7 +22,7 @@ Recommended: **one Composer package**, e.g. `atk14/markdown-block-editor`.
 - The PHP/Smarty side (dialog templates, UI texts, the configuration of URLs, settings) can't go into an npm package, and the JS doesn't work without it. A Composer package can carry both, including JS and SCSS.
 - One package means one version: the contract between JS and templates (ids of dialogs, `<template>`s, `window.*Texts`, the JSON of `transform_batch`) can't drift apart (coupling point 2).
 - It's how ATK14 already ships front-end parts: `atk14/drink-markdown` has `src/app/helpers`, `src/app/views` and `src/public/styles`, `yarri/markdown-manual.mdbook` has `src/public`; projects link them by symlinks into `app/` and `public/`.
-- Gulp reads files from `vendor/` as easily as from `node_modules/`; the editor has no npm dependencies of its own (everything it uses is already in `develop`'s `package.json`).
+- Gulp reads files from `vendor/` as easily as from `node_modules/`; the editor's only npm dependency of its own is Coloris (`@melloware/coloris`, custom colors in the inspector), a devDependency in the project's `package.json` like the others (Sortable, Ace…), and the colors panel works without it as a plain text field.
 
 npm would make sense only if the JS were ever used outside ATK14. Even then it would be a second package next to the Composer one, not a replacement.
 
