@@ -97,7 +97,7 @@ Parts that depend on the project's models or web styles. They register themselve
 
 - the object picker: `iobject_inserter.js`, `_iobject_inserter.scss`, `_iobject_inserter_modal.tpl` (iobjects are an Atk14Skelet thing, not an editor thing);
 - the link list dialog template (`LinkList::FindAll()`); its JS is generic and goes to the package;
-- `_md_preview.scss`, which imports the web's styles into previews;
+- `md_preview_content.scss`, the content of previews compiled with the web's variables and styles (with `_md_preview.scss`, the frame of previews);
 - `test/js/export_markdown_sources` and the PHP tests of the endpoints from part 1.
 
 ## Installing in a derived project

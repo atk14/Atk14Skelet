@@ -87,7 +87,8 @@ var applicationScripts = [
 
 // CSS
 gulp.task( "styles-admin", function() {
-	return gulp.src( "public/admin/styles/application.scss" )
+	// md_preview_content.scss: the web's look of Markdown content in previews, compiled with the web's variables
+	return gulp.src( [ "public/admin/styles/application.scss", "public/admin/styles/md_preview_content.scss" ] )
 		.pipe( $.sourcemaps.init() )
 		.pipe( $.sass( {
 			includePaths: [

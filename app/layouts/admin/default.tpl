@@ -50,6 +50,7 @@
 
 		{stylesheet_link_tag file="$public/admin/dist/styles/vendor.min.css"}
 		{stylesheet_link_tag file="$public/admin/dist/styles/application.min.css"}
+		{stylesheet_link_tag file="$public/admin/dist/styles/md_preview_content.min.css"}
 
 		<!-- HTML5 shim and Respond.js IE8 support of HTML5 elements and media queries -->
 		<!--[if lt IE 9]>

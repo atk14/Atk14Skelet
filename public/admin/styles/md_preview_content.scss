@@ -1,0 +1,144 @@
+/***
+ * The web's look of Markdown content in the admin: the editor's preview and the block view
+ * (both render the content into .md-preview__viewport, see _md_preview.scss and _md_block_editor.scss).
+ *
+ * A stylesheet of its own (public/admin/dist/styles/md_preview_content.min.css, linked in the admin layout after
+ * application.min.css), compiled with the web's variables (public/styles/_bootstrap_variables.scss,
+ * _application_variables.scss) instead of the admin's: colors (primary...), headings, links, buttons, cards, tables
+ * and the web's own components (iobjects, galleries, shortcodes...) look like on the web, while the admin keeps its own.
+ *
+ * Everything is nested under .md-preview__viewport. Left out of Bootstrap:
+ * - root, reboot: they style html/body, and reboot's element rules (button, input, label...) would restyle
+ *   the block view's own controls inside the viewport; the base typography of the content is set below instead;
+ * - grid: columns follow the width of the preview, not of the window (container queries, _md_preview_grid.scss
+ *   in the admin's stylesheet);
+ * - forms and the components content doesn't use (navbar, dropdown, modal, carousel...): the block view's
+ *   inputs keep the admin's look.
+ */
+
+@import "node_modules/bootstrap/scss/functions";
+
+// the web's variables
+@import "../../styles/bootstrap_variables";
+@import "../../styles/application_variables";
+
+@import "node_modules/bootstrap/scss/mixins";
+
+.md-preview__viewport {
+  // the base typography of the web's body (reboot is left out, see above)
+  font-family: $font-family-base;
+  @include font-size($font-size-base);
+  font-weight: $font-weight-base;
+  line-height: $line-height-base;
+  color: $body-color;
+  text-align: left;
+
+  a:not(.btn) {
+    color: $link-color;
+    text-decoration: $link-decoration;
+    @include hover() {
+      color: $link-hover-color;
+      text-decoration: $link-hover-decoration;
+    }
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    margin-top: 0;
+    margin-bottom: $headings-margin-bottom;
+  }
+
+  p {
+    margin-top: 0;
+    margin-bottom: $paragraph-margin-bottom;
+  }
+
+  // Bootstrap with the web's variables
+  @import "node_modules/bootstrap/scss/type";
+  @import "node_modules/bootstrap/scss/images";
+  @import "node_modules/bootstrap/scss/code";
+  @import "node_modules/bootstrap/scss/tables";
+  @import "node_modules/bootstrap/scss/buttons";
+  @import "node_modules/bootstrap/scss/transitions";
+  @import "node_modules/bootstrap/scss/button-group";
+  @import "node_modules/bootstrap/scss/nav";
+  @import "node_modules/bootstrap/scss/card";
+  @import "node_modules/bootstrap/scss/badge";
+  @import "node_modules/bootstrap/scss/alert";
+  @import "node_modules/bootstrap/scss/media";
+  @import "node_modules/bootstrap/scss/list-group";
+  @import "node_modules/bootstrap/scss/close";
+  @import "node_modules/bootstrap/scss/utilities";
+
+  // the web's components used in content
+  @import "../../styles/articles";
+  @import "../../styles/cards";
+  @import "../../styles/tables";
+  @import "../../styles/content_tabs";
+  @import "../../styles/iobjects";
+  @import "../../styles/image_gallery";
+  @import "../../styles/slider";
+  @import "../../styles/shortcodes";
+}
+
+// Fixes for cases when the admin's dark mode collides with the content (the content stays light as on the web)
+body.dark-mode .md-preview__viewport {
+  color: $body-color;
+
+  // links and link buttons of the content keep their colors (the dark mode lightens every link, see _dark_mode.scss)
+  a:not(.btn) {
+    color: $link-color;
+  }
+  @each $color, $value in $theme-colors {
+    a.btn-#{$color} {
+      color: color-yiq( $value );
+    }
+    a.btn-outline-#{$color} {
+      color: $value;
+      &:hover,
+      &.active {
+        color: color-yiq( $value );
+      }
+    }
+  }
+
+  .content-tabs {
+    .nav {
+      .nav-link:not(.active) {
+        color: $body-color !important;
+      }
+    }
+  }
+
+  // tables (the dark mode darkens every .table, see _dark_mode.scss; excluding them there
+  // by :not(.md-preview .table) doesn't work, node-sass drops such a :not)
+  .table:not(.table-dark) {
+    color: $table-color;
+    background-color: if( $table-bg, $table-bg, transparent ); // $table-bg is null by default
+    border-color: $table-border-color;
+
+    th,
+    td,
+    thead th {
+      border-color: $table-border-color;
+    }
+
+    &.table-bordered {
+      border: $table-border-width solid $table-border-color;
+    }
+
+    &.table-striped {
+      tbody tr:nth-of-type(#{$table-striped-order}) {
+        background-color: $table-accent-bg;
+      }
+    }
+
+    &.table-hover {
+      tbody tr {
+        @include hover() {
+          color: $table-hover-color;
+          background-color: $table-hover-bg;
+        }
+      }
+    }
+  }
+}

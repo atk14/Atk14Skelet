@@ -1,16 +1,12 @@
 /***
- * Styles for markdown preview of iobjects and drink-shortcodes in admin interface
- * (both in the editor's preview and in the block view, see _md_block_editor.scss)
+ * The frame of the Markdown preview in the admin interface (both in the editor's preview and in the block view,
+ * see _md_block_editor.scss): the viewport, the preview mode toggler, columns of the grid by the preview's width.
+ * The content itself (Bootstrap and the web's components with the web's variables) is in md_preview_content.scss.
  */
 
 .md-preview, .md-blocks {
   $max-page-width: 1400px;
-  //@import "../../../node_modules/swiper/swiper-bundle.min.css";
-  @import "../../styles/iobjects";
-  @import "../../styles/image_gallery";
-  @import "../../styles/articles";
-  @import "../../styles/slider";
-  @import "../../styles/shortcodes";
+  // the content itself is styled by md_preview_content.scss (a stylesheet of its own, compiled with the web's variables)
   @import "md_preview_grid";
 
   position: relative;
@@ -69,63 +65,6 @@
     }
     &:active {
       @extend .btn-light;
-    }
-  }
-  // Fixes for cases when dark mode collides with preview styles
-  body.dark-mode & {
-    // link buttons of the content keep their colors (the dark mode lightens every link, see _dark_mode.scss)
-    @each $color, $value in $theme-colors {
-      a.btn-#{$color} {
-        color: color-yiq( $value );
-      }
-      a.btn-outline-#{$color} {
-        color: $value;
-        &:hover,
-        &.active {
-          color: color-yiq( $value );
-        }
-      }
-    }
-
-    .content-tabs {
-      .nav {
-        .nav-link:not(.active) {
-          color: $body-color !important;
-        }
-      }
-    }
-
-    // tables of the content stay light as on the web (the dark mode darkens every .table, see _dark_mode.scss;
-    // excluding them there by :not(.md-preview .table) doesn't work, node-sass drops such a :not)
-    .table:not(.table-dark) {
-      color: $table-color;
-      background-color: if( $table-bg, $table-bg, transparent ); // $table-bg is null by default
-      border-color: $table-border-color;
-
-      th,
-      td,
-      thead th {
-        border-color: $table-border-color;
-      }
-
-      &.table-bordered {
-        border: $table-border-width solid $table-border-color;
-      }
-
-      &.table-striped {
-        tbody tr:nth-of-type(#{$table-striped-order}) {
-          background-color: $table-accent-bg;
-        }
-      }
-
-      &.table-hover {
-        tbody tr {
-          @include hover() {
-            color: $table-hover-color;
-            background-color: $table-hover-bg;
-          }
-        }
-      }
     }
   }
 }

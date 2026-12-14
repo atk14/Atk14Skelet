@@ -76,7 +76,8 @@ All new except `layout_designer.js`. Each registers itself in `MDEditorInserts`;
 | `_css_class_editor.scss`, `_inline_style_editor.scss`, `_tabdesigner.scss`, `_css_designer.scss`, `_spacer_editor.scss`, `_fa_iconpicker.scss` | **New.** Styles of the designers. | editor |
 | `_iobject_inserter.scss` | **New.** The object picker. | project |
 | `_layout_designer.scss` | The designer as a dialog; columns in the inspector. | editor |
-| `_md_preview.scss` | Applied to the block view too (`.md-preview, .md-blocks`); dark mode fixes. It imports the web's styles (iobjects, galleries, shortcodes), so it stays project-specific. | project |
+| `_md_preview.scss` | Applied to the block view too (`.md-preview, .md-blocks`); only the frame of previews now, the web's styles moved to `md_preview_content.scss`. | project |
+| `md_preview_content.scss` | **New.** A stylesheet of its own (`md_preview_content.min.css`, linked in the admin layout) for the content of previews and the block view, compiled with the web's variables: Bootstrap (without root, reboot, grid, forms) and the web's components nested under `.md-preview__viewport`, so colors, headings and links look like on the web; dark mode fixes of the content. It imports the web's styles, so it stays project-specific. | project |
 | `_dark_mode.scss` | Dark mode for dialogs, the block view and Ace (selection, cursor). | editor (now inside the project's dark mode file) |
 | `_forms.scss` | The save buttons in the fullscreen toolbar; the editor's sizing rules applied to the block view too. | editor |
 | `_nav-login.scss` | Icons of dropdown items (`.dropdown-item__icon`, used by the "Insert" dropdown). | editor (placed in an unrelated file) |
@@ -110,13 +111,13 @@ All new except `layout_designer.js`. Each registers itself in `MDEditorInserts`;
 | `app/views/admin/shared/_editor_modals.tpl` | **New.** Renders all dialogs; replaces `{render partial="admin/shared/layout_designer"}`. | project (integration) |
 | `app/views/admin/{application,articles,pages}/edit.tpl`, `create_new.tpl` | Render `shared/editor_modals` (with `iobjects_for` where the record has iobjects; the generic `application/edit.tpl` decides by `$has_iobjects` from `TraitCrudActions`). | project (integration) |
 | `app/views/admin/{articles,pages}/edit.xhr.tpl` | `UTILS.EditFormReplacer.replace()` instead of `$form.replaceWith()`. Every derived project's edit form with MD editors needs the same change. | project (integration) |
-| `app/layouts/admin/default.tpl` | Renders `_md_block_editor_config.tpl` and `_md_block_editor_texts.tpl`. | project (integration) |
+| `app/layouts/admin/default.tpl` | Renders `_md_block_editor_config.tpl` and `_md_block_editor_texts.tpl`; links `md_preview_content.min.css`. | project (integration) |
 
 ## Build, configuration, assets
 
 | File | Change | Belongs to |
 |---|---|---|
-| `gulpfile-admin.js` | The new scripts in `applicationScripts` (order matters); task `generate-fa-icons-admin` (`fa_icons.json` from `@fortawesome/fontawesome-free` metadata) added to the build; `scripts-admin` finishes when both bundles are written. | project (integration) |
+| `gulpfile-admin.js` | The new scripts in `applicationScripts` (order matters); task `generate-fa-icons-admin` (`fa_icons.json` from `@fortawesome/fontawesome-free` metadata) added to the build; `styles-admin` also compiles `md_preview_content.scss`; `scripts-admin` finishes when both bundles are written. | project (integration) |
 | `config/settings.php` | `MD_BLOCK_EDITOR_CONFIG`: the project's configuration of the editor, `breakpoints` of the web's grid (the layout designer's widths per breakpoint, the Custom CSS block's tabs; keep them equal to the web's `$grid-breakpoints`) and `full_width` (enabled, class name). Rendered as `window.mdBlockEditorConfig` by `app/views/admin/shared/layout/_md_block_editor_config.tpl` (**new**). | editor/PHP (setting) |
 | `public/admin/images/icon-tabs.svg` | **New.** Icon of the tab designer. | editor |
 
@@ -145,6 +146,6 @@ What ties the generic editor to this project today:
 1. **Hardcoded URLs** in JS: `/api/<lang>/markdown/transform_batch/`, `/api/<lang>/markdown/transform/` (public `initialize_markdon_editors.js`), `/admin/<lang>/iobjects/edit/`, `/api/<lang>/iobjects/`, `/public/admin/dist/images/icon-tabs.svg`, `/public/admin/dist/data/fa_icons.json`, Ace's `basePath` `/public/dist/scripts/ace/`.
 2. **The contract between JS and PHP/templates:** `data-block_shortcodes`/`data-function_shortcodes`, the JSON of `transform_batch`, ids and classes of dialogs and `<template>`s, `window.*Texts` and `window.*Config` objects. With JS in an npm package and templates in the project, these must be versioned together.
 3. **The initialization** in `application.js` and the list of scripts in `gulpfile-admin.js` (order matters).
-4. **Project-specific parts** that register into the editor: the object picker (iobjects), the link list template (`LinkList`), `admin_menu` disabling, `_md_preview.scss`.
+4. **Project-specific parts** that register into the editor: the object picker (iobjects), the link list template (`LinkList`), `admin_menu` disabling, `md_preview_content.scss`.
 5. **`edit.xhr.tpl`** of every form with MD editors must use `UTILS.EditFormReplacer.replace()`.
 6. **Translations:** new UI strings are in `{t}` in the templates; Czech translations haven't been added yet.
