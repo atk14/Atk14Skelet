@@ -532,7 +532,7 @@
   }
 
   SpacingEditor.breakpoint = "xs"; // the breakpoint shown, kept for the next block
-  SpacingEditor.locked = { padding: false, margin: false }; // all sides at once
+  SpacingEditor.locked = { padding: true, margin: true }; // all sides at once; on by default, kept for the next block
 
   if ( typeof module !== "undefined" && module.exports ) {
     module.exports = SpacingEditor;
