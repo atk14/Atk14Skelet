@@ -90,4 +90,53 @@ module.exports = {
     assert.equal( ColorEditor.normalize( "#abcd" ), "#aabbccdd" );
     assert.equal( ColorEditor.normalize( "rgb( 1, 2, 3 ) !important" ), "rgb(1,2,3)" );
   },
+
+  test_parse_color() {
+    assert.deepEqual( ColorEditor.parseColor( "#fff" ), { r: 255, g: 255, b: 255, a: 1 } );
+    assert.deepEqual( ColorEditor.parseColor( "#007BFF" ), { r: 0, g: 123, b: 255, a: 1 } );
+    assert.deepEqual( ColorEditor.parseColor( "#00000080" ), { r: 0, g: 0, b: 0, a: 128 / 255 } );
+    assert.deepEqual( ColorEditor.parseColor( "rgba(10, 20, 30, 0.5)" ), { r: 10, g: 20, b: 30, a: 0.5 } );
+    assert.deepEqual( ColorEditor.parseColor( "rgb(10 20 30 / 50%)" ), { r: 10, g: 20, b: 30, a: 0.5 } );
+    assert.deepEqual( ColorEditor.parseColor( "transparent" ), { r: 0, g: 0, b: 0, a: 0 } );
+    assert.deepEqual( ColorEditor.parseColor( "#fff !important" ), { r: 255, g: 255, b: 255, a: 1 } );
+    // other notations need the browser
+    assert.strictEqual( ColorEditor.parseColor( "red" ), null );
+    assert.strictEqual( ColorEditor.parseColor( "" ), null );
+    assert.strictEqual( ColorEditor.parseColor( "rgb(1,2)" ), null );
+  },
+
+  test_contrast_ratio() {
+    var c = ColorEditor.parseColor;
+    assert.equal( ColorEditor.contrastRatio( c( "#000" ), c( "#fff" ) ).toFixed( 2 ), "21.00" );
+    assert.equal( ColorEditor.contrastRatio( c( "#fff" ), c( "#fff" ) ), 1 );
+    assert.equal( ColorEditor.contrastRatio( c( "#fff" ), c( "#007bff" ) ).toFixed( 2 ), "3.98" );
+    assert.equal( ColorEditor.contrastRatio( c( "#007bff" ), c( "#fff" ) ).toFixed( 2 ), "3.98" ); // either order
+  },
+
+  test_contrast() {
+    var p = palettes();
+    var page = { background: "#fff", text: "#212529" };
+    // no color: nothing to check
+    assert.strictEqual( ColorEditor.contrast( { background: null, text: null }, p, page ), null );
+    // both set
+    var r = ColorEditor.contrast( { background: { name: "primary" }, text: { name: "white" } }, p, page );
+    assert.equal( r.ratio.toFixed( 2 ), "3.98" );
+    assert.deepEqual( r.assumed, [] );
+    // the text color not set: the web's
+    r = ColorEditor.contrast( { background: { name: "dark" }, text: null }, p, page );
+    assert.ok( r.ratio < 1.5 );
+    assert.deepEqual( r.assumed, [ "text" ] );
+    // the background not set, a custom text color
+    r = ColorEditor.contrast( { background: null, text: { custom: "#777" } }, p, page );
+    assert.equal( r.ratio.toFixed( 2 ), "4.48" );
+    assert.deepEqual( r.assumed, [ "background" ] );
+    // a transparent background over the web's one
+    r = ColorEditor.contrast( { background: { custom: "rgba(0,0,0,0)" }, text: { name: "white" } }, p, page );
+    assert.equal( r.ratio, 1 );
+    // a color class without a value (black is written as a declaration, has a value)
+    r = ColorEditor.contrast( { background: { name: "black" }, text: { name: "white" } }, p, page );
+    assert.equal( r.ratio.toFixed( 0 ), "21" );
+    // an unknown color
+    assert.strictEqual( ColorEditor.contrast( { background: { custom: "var(--x)" }, text: null }, p, page ), null );
+  },
 };

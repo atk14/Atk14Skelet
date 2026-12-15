@@ -10,6 +10,9 @@
  *   into the style, and the palette's classes of the property are removed;
  * - a color of the palette without a utility class (in Bootstrap 4 black) is written as a declaration too.
  *
+ * Under the colors, the contrast of the text and background is shown (WCAG 2), a warning under config.contrast;
+ * a color not set in the block is the web's own (--frontend-body-bg, --frontend-body-color, see contrast()).
+ *
  * The palette: white, black, the web's $theme-colors, including the colors a project adds to the map,
  * and the project's own colors from window.mdBlockEditorConfig.colors (the setting MD_BLOCK_EDITOR_CONFIG, see colors()). Their names and values come from CSS custom properties written by
  * public/admin/styles/md_preview_content.scss (--frontend-theme-colors, --frontend-theme-color-<name>), compiled with the web's
@@ -68,6 +71,8 @@
         ],
         theme: null, // [ { name, value } ]; null = from md_preview_content.scss, see themeColors()
         colors: null, // the project's own colors, [ { name, value, background, text } ]; null = see colors()
+        contrast: 4.5, // the lowest contrast of text and background not warned about (WCAG AA); false = not shown
+        page: null, // the web's own colors, { background, text }; null = from md_preview_content.scss, see pageColors()
       };
       return Object.assign( defaults, root.colorEditorConfig || {} );
     }
@@ -249,6 +254,143 @@
       return !( root.CSS && root.CSS.supports ) || root.CSS.supports( "color", value );
     }
 
+    /**
+     * The web's background and text color ($body-bg, $body-color), read from the custom properties
+     * written by md_preview_content.scss; Bootstrap's defaults without them
+     * @returns {Object} { background, text }
+     */
+    static pageColors() {
+      let result = { background: "#fff", text: "#212529" };
+      if ( root.document && root.getComputedStyle ) {
+        let css = root.getComputedStyle( root.document.documentElement );
+        result.background = css.getPropertyValue( "--frontend-body-bg" ).trim() || result.background;
+        result.text = css.getPropertyValue( "--frontend-body-color" ).trim() || result.text;
+      }
+      return result;
+    }
+
+    /**
+     * A color as { r, g, b, a } (0-255, a 0-1): hex, rgb()/rgba(), transparent; other notations (names, hsl()...)
+     * through the browser's canvas; null when it's not a color
+     * @param {String} value
+     * @returns {Object|null}
+     */
+    static parseColor( value ) {
+      value = String( value || "" ).trim().toLowerCase().replace( /\s*!important$/, "" );
+      if ( !value ) {
+        return null;
+      }
+      if ( value === "transparent" ) {
+        return { r: 0, g: 0, b: 0, a: 0 };
+      }
+      let m = value.match( /^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/ );
+      if ( m ) {
+        let hex = m[ 1 ].length <= 4 ? m[ 1 ].split( "" ).map( d => d + d ).join( "" ) : m[ 1 ];
+        let n = i => parseInt( hex.substr( i * 2, 2 ), 16 );
+        return { r: n( 0 ), g: n( 1 ), b: n( 2 ), a: hex.length === 8 ? n( 3 ) / 255 : 1 };
+      }
+      m = value.match( /^rgba?\(([^)]*)\)$/ );
+      if ( m ) {
+        let parts = m[ 1 ].split( /[\s,/]+/ ).filter( p => p );
+        if ( parts.length < 3 ) {
+          return null;
+        }
+        let channel = p => /%$/.test( p ) ? parseFloat( p ) * 2.55 : parseFloat( p );
+        let alpha = parts[ 3 ] === undefined ? 1 : ( /%$/.test( parts[ 3 ] ) ? parseFloat( parts[ 3 ] ) / 100 : parseFloat( parts[ 3 ] ) );
+        let color = { r: channel( parts[ 0 ] ), g: channel( parts[ 1 ] ), b: channel( parts[ 2 ] ), a: alpha };
+        return [ color.r, color.g, color.b, color.a ].some( v => isNaN( v ) ) ? null : color;
+      }
+      // other notations: the canvas normalizes them to hex or rgba()
+      let context = ColorEditor.canvasContext();
+      if ( context && ColorEditor.isColor( value ) ) {
+        context.fillStyle = "#000";
+        context.fillStyle = value;
+        let normalized = String( context.fillStyle ).toLowerCase();
+        if ( /^#|^rgba?\(/.test( normalized ) ) {
+          return ColorEditor.parseColor( normalized );
+        }
+      }
+      return null;
+    }
+
+    static canvasContext() {
+      if ( ColorEditor.canvas === undefined ) {
+        let canvas = root.document && root.document.createElement && root.document.createElement( "canvas" );
+        ColorEditor.canvas = ( canvas && canvas.getContext && canvas.getContext( "2d" ) ) || null;
+      }
+      return ColorEditor.canvas;
+    }
+
+    // A color with alpha over an opaque one
+    static composite( color, under ) {
+      let a = Math.max( 0, Math.min( 1, color.a ) );
+      let mix = k => color[ k ] * a + under[ k ] * ( 1 - a );
+      return { r: mix( "r" ), g: mix( "g" ), b: mix( "b" ), a: 1 };
+    }
+
+    // The relative luminance (WCAG 2)
+    static luminance( color ) {
+      let channel = v => {
+        v = Math.max( 0, Math.min( 255, v ) ) / 255;
+        return v <= 0.03928 ? v / 12.92 : Math.pow( ( v + 0.055 ) / 1.055, 2.4 );
+      };
+      return 0.2126 * channel( color.r ) + 0.7152 * channel( color.g ) + 0.0722 * channel( color.b );
+    }
+
+    // The contrast ratio of two opaque colors, 1-21 (WCAG 2)
+    static contrastRatio( a, b ) {
+      let [ l1, l2 ] = [ ColorEditor.luminance( a ), ColorEditor.luminance( b ) ].sort( ( x, y ) => y - x );
+      return ( l1 + 0.05 ) / ( l2 + 0.05 );
+    }
+
+    /**
+     * The contrast of the block's text and background; a color not set is the web's one (page),
+     * a transparent one is laid over the color under it. A parent block's colors are not known.
+     * @param {Object} state - see state()
+     * @param {Object} palettes - see palettes()
+     * @param {Object} page - the web's colors { background, text }, see pageColors()
+     * @returns {Object|null} { ratio, background, text (opaque { r, g, b, a }), assumed: [ "background"|"text" ] }; null when no color is set or a color isn't known
+     */
+    static contrast( state, palettes, page ) {
+      if ( !state.background && !state.text ) {
+        return null;
+      }
+      page = page || ColorEditor.pageColors();
+      let assumed = [];
+      let value = key => {
+        let color = state[ key ];
+        if ( !color ) {
+          assumed.push( key );
+          return page[ key ];
+        }
+        if ( color.custom ) {
+          return color.custom;
+        }
+        let entry = ( palettes[ key ] || [] ).find( c => c.name === color.name );
+        return entry ? entry.value : null;
+      };
+      let white = { r: 255, g: 255, b: 255, a: 1 };
+      let pageBackground = ColorEditor.parseColor( page.background );
+      let background = ColorEditor.parseColor( value( "background" ) );
+      let text = ColorEditor.parseColor( value( "text" ) );
+      if ( !background || !text ) {
+        return null;
+      }
+      background = ColorEditor.composite( background, pageBackground ? ColorEditor.composite( pageBackground, white ) : white );
+      text = ColorEditor.composite( text, background );
+      return { ratio: ColorEditor.contrastRatio( background, text ), background: background, text: text, assumed: assumed };
+    }
+
+    // UI strings (rendered in the template), with English fallbacks
+    static texts() {
+      return Object.assign( {
+        contrast: "Contrast %s:1",
+        lowContrast: "Low contrast %s:1, the text may be hard to read (at least %s:1 is recommended)",
+        assumedBackground: "Against the web's background color; a parent block's color isn't taken into account",
+        assumedText: "With the web's text color; a parent block's color isn't taken into account",
+      }, root.colorEditorTexts || {} );
+    }
+
     // The panel; Coloris gets its options first
     static attach( container, classEditor, styleEditor ) {
       if ( !this.template() ) {
@@ -290,6 +432,10 @@
     constructor( container, template, classEditor, styleEditor ) {
       super( template, classEditor, styleEditor, ColorEditor.palettes() );
       this.palettes = this.context;
+      this.config = ColorEditor.config();
+      this.page = this.config.page || ColorEditor.pageColors();
+      this.texts = ColorEditor.texts();
+      this.contrastInfo = this.fields.querySelector( ".js--contrast" );
       this.rows = {};
       Object.keys( PROPERTIES ).forEach( key => {
         let group = this.labelGroup( key );
@@ -376,6 +522,31 @@
           row.field.style.color = custom;
         }
       } );
+      this.renderContrast( state );
+    }
+
+    // The contrast of the text and background, a warning under config.contrast
+    renderContrast( state ) {
+      let info = this.contrastInfo;
+      if ( !info ) {
+        return;
+      }
+      let contrast = this.config.contrast ? ColorEditor.contrast( state, this.palettes, this.page ) : null;
+      info.hidden = !contrast;
+      if ( !contrast ) {
+        return;
+      }
+      let ratio = Math.floor( contrast.ratio * 10 ) / 10; // rounded down: 4.49 isn't 4.5
+      let low = contrast.ratio < this.config.contrast;
+      let lang = root.document.documentElement.lang || undefined;
+      let format = n => n.toLocaleString( lang, { maximumFractionDigits: 1 } ); // a decimal comma in Czech
+      let rgb = c => "rgb(" + [ c.r, c.g, c.b ].map( Math.round ).join( "," ) + ")";
+      info.classList.toggle( "color-editor__contrast--low", low );
+      info.querySelector( ".js--contrast-sample" ).style.cssText = "background-color: " + rgb( contrast.background ) + "; color: " + rgb( contrast.text ) + ";";
+      info.querySelector( ".js--contrast-text" ).textContent = low ?
+        this.texts.lowContrast.replace( "%s", format( ratio ) ).replace( "%s", format( this.config.contrast ) ) :
+        this.texts.contrast.replace( "%s", format( ratio ) );
+      info.title = contrast.assumed.map( key => key === "background" ? this.texts.assumedBackground : this.texts.assumedText ).join( "\n" );
     }
 
   }

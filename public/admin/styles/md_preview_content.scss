@@ -103,13 +103,16 @@ $md-preview-class-marker: "cq-"; // MDPreviewStyles.classMarker
 
 // The web's palette for the colors in the inspector of the block view (public/admin/scripts/utils/color_editor.js):
 // the names of $theme-colors (including the colors a project adds to it) and their values. Prefixed, the admin's
-// own Bootstrap custom properties (--primary...) have the admin's colors.
+// own Bootstrap custom properties (--primary...) have the admin's colors. The web's background and text color
+// are the colors not set in a block when the contrast of its colors is checked.
 $frontend-theme-color-names: "";
 @each $name, $value in $theme-colors {
   $frontend-theme-color-names: $frontend-theme-color-names + " " + $name;
 }
 :root {
   --frontend-theme-colors: #{$frontend-theme-color-names};
+  --frontend-body-bg: #{$body-bg};
+  --frontend-body-color: #{$body-color};
   @each $name, $value in $theme-colors {
     --frontend-theme-color-#{$name}: #{$value};
   }

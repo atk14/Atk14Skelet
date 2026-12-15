@@ -8,6 +8,10 @@
  * (background-color, color) with its value, with false it isn't offered. A project with other utility classes
  * (e.g. Bootstrap 5: bg-black, text-black) overrides this template. Custom colors are written as an inline style.
  * The project's own colors are configured in MD_BLOCK_EDITOR_CONFIG["colors"] (config/settings.php), not here.
+ *
+ * contrast: the lowest contrast ratio of the text and background not warned about (4.5 = WCAG AA for normal text,
+ * 3 = for large text), false = the contrast isn't shown. The color not set in the block is the web's own
+ * ($body-bg, $body-color from public/admin/styles/md_preview_content.scss).
  *}
 <script>
   window.colorEditorConfig = {
@@ -15,7 +19,14 @@
     extra: [
       { name: "white", value: "#fff", background: "bg-white", text: "text-white" },
       { name: "black", value: "#000", background: null, text: null }
-    ]
+    ],
+    contrast: 4.5
+  };
+  window.colorEditorTexts = {
+    contrast: "{t escape=javascript}Contrast %s:1{/t}",
+    lowContrast: "{t escape=javascript}Low contrast %s:1, the text may be hard to read (at least %s:1 is recommended){/t}",
+    assumedBackground: "{t escape=javascript}Against the web's background color; a parent block's color isn't taken into account{/t}",
+    assumedText: "{t escape=javascript}With the web's text color; a parent block's color isn't taken into account{/t}"
   };
 </script>
 
@@ -37,6 +48,10 @@
         <button type="button" tabindex="-1" aria-hidden="true"></button>
         <input type="text" class="form-control form-control-sm" data-coloris spellcheck="false" autocomplete="off" placeholder="{t}Custom{/t}" aria-label="{t}Custom text color{/t}">
       </div>
+    </div>
+    <div class="color-editor__contrast js--contrast" hidden>
+      <span class="color-editor__contrast-sample js--contrast-sample" aria-hidden="true">Aa</span>
+      <span class="color-editor__contrast-text js--contrast-text"></span>
     </div>
   </div>
 </template>
