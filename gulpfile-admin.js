@@ -80,6 +80,7 @@ var applicationScripts = [
 	"public/admin/scripts/utils/inline_style_editor.js",
 	"public/admin/scripts/utils/div_editor.js",
 	"public/admin/scripts/utils/collapse_designer.js",
+	"public/admin/scripts/utils/inspector_panel.js",
 	"public/admin/scripts/utils/typography_editor.js",
 	"public/admin/scripts/utils/color_editor.js",
 	"public/admin/scripts/utils/spacing_editor.js",

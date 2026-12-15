@@ -38,6 +38,7 @@ All new, in `public/admin/scripts/utils/`. The models have no DOM and are tested
 | `edit_form_replacer.js` | `UTILS.EditFormReplacer.replace()`: an XHR response replaces the form around the MD editors, the editors are kept. | editor |
 | `dialog.js` | `UTILS.Dialog`: native `<dialog>` helpers with fallbacks for Invoker Commands and `closedby`. | editor |
 | `css_class_editor.js`, `inline_style_editor.js` | A class attribute as chips, a style attribute as rows of declarations; used by all designers. | editor |
+| `inspector_panel.js` | **New.** The common base of the inspector's panels (typography, colors, spacing, full width): the template lookup in `attach()`, the connection with the class/style editors (`onChange`), writing the result of the panel's static `apply()`. | editor |
 | `typography_editor.js` | Typography panel (alignment, weight, italics) as classes; class map from `window.typographyEditorConfig`. | editor |
 | `color_editor.js` | **New.** Colors panel (background, text) in the inspector of `[div]`, `[row]` and columns: swatches of the web's palette (white, black, `$theme-colors` read from `md_preview_content.scss`, the project's own colors from `MD_BLOCK_EDITOR_CONFIG["colors"]`) written as `bg-*`/`text-*` classes, custom colors (Coloris) as inline style; classes and extra colors from `window.colorEditorConfig`. | editor |
 | `spacing_editor.js` | **New.** Spacing panel in the inspector of `[div]`, `[row]` and columns: padding and margin as a box model per breakpoint; steps of the web's `$spacers` (read from `md_preview_content.scss`) written as Bootstrap utility classes (`pt-md-3`, fewest classes), custom values ("All" only) as inline style; class letters from `window.spacingEditorConfig`. | editor |
@@ -128,7 +129,7 @@ All new except `layout_designer.js`. Each registers itself in `MDEditorInserts`;
 
 | File | Change | Belongs to |
 |---|---|---|
-| `test/js/run.js`, `test/js/tc_*.js` | **New.** Node.js tests (no dependencies) of the tokenizer, shortcodes, row layout, models, class/style editors, typography, colors, spacing, full width; 91 tests. | editor |
+| `test/js/run.js`, `test/js/tc_*.js` | **New.** Node.js tests (no dependencies) of the tokenizer, shortcodes, row layout, models, class/style editors, typography, colors, spacing, full width, the panels' base; 97 tests. | editor |
 | `test/js/check_tokenizer_roundtrip.js` | **New.** Checks that real texts survive `tokenize()` + `join()`. | editor |
 | `test/js/export_markdown_sources` | **New.** Exports page/article texts from the database for the check above. | project |
 | `test/controllers/api/tc_markdown.php`, `test/fields/tc_markdown_field.php`, `test/helpers/tc_drink_shortcode_{spacer,tabs,row,linklist}.php` | **New.** Tests of the PHP side. | editor/PHP (need a project's environment) |

@@ -21,7 +21,8 @@
  *
  *   UTILS.SpacingEditor.attach( container, classEditor, styleEditor ); // appended to container
  *
- * The panel calls the editors' own onChange after changing their values, so the inserter applies the change as usual.
+ * The panel calls the editors' own onChange after changing their values, so the inserter applies the change as usual
+ * (the common base UTILS.InspectorPanel, inspector_panel.js).
  * Without the template (#spacing_editor) nothing is shown.
  *
  * Reading and changing the values don't need DOM (testable in Node.js):
@@ -35,13 +36,14 @@
  *
  * Dependencies:
  *
- * css_class_editor.js, inline_style_editor.js (parse() and serialize())
+ * inspector_panel.js (the base: attach(), the connection with the editors), css_class_editor.js, inline_style_editor.js (parse() and serialize())
  * _spacing_editor.tpl (the panel, the texts), _md_block_editor.scss, md_preview_content.scss (the web's steps)
  */
 ( function( root ) {
 
   let CssClassEditor = ( typeof module !== "undefined" && module.exports ) ? require( "./css_class_editor.js" ) : root.UTILS.CssClassEditor;
   let InlineStyleEditor = ( typeof module !== "undefined" && module.exports ) ? require( "./inline_style_editor.js" ) : root.UTILS.InlineStyleEditor;
+  let InspectorPanel = ( typeof module !== "undefined" && module.exports ) ? require( "./inspector_panel.js" ) : root.UTILS.InspectorPanel;
 
   let SIDES = [ "top", "right", "bottom", "left" ];
   let PROPERTIES = [ "padding", "margin" ];
@@ -51,7 +53,11 @@
   let escape = s => s.replace( /[^a-z0-9]/gi, "\\$&" );
   let emptySides = () => ( { top: null, right: null, bottom: null, left: null } );
 
-  class SpacingEditor {
+  class SpacingEditor extends InspectorPanel {
+
+    static get templateId() {
+      return "spacing_editor";
+    }
 
     // The letters of the classes; overridden by window.spacingEditorConfig (_spacing_editor.tpl)
     static config() {
@@ -330,21 +336,6 @@
       return result;
     }
 
-    /**
-     * Appends the panel to the container and connects it with the class and style editors
-     * @param {Element} container
-     * @param {CssClassEditor} classEditor
-     * @param {InlineStyleEditor} styleEditor
-     * @returns {SpacingEditor|null} null without the template
-     */
-    static attach( container, classEditor, styleEditor ) {
-      let template = root.document && root.document.getElementById( "spacing_editor" );
-      if ( !template ) {
-        return null;
-      }
-      return new SpacingEditor( container, template, classEditor, styleEditor );
-    }
-
     // UI strings (rendered in the template), with English fallbacks
     static texts() {
       return Object.assign( {
@@ -358,16 +349,13 @@
     }
 
     constructor( container, template, classEditor, styleEditor ) {
-      this.classEditor = classEditor;
-      this.styleEditor = styleEditor;
-      this.ctx = SpacingEditor.context();
+      super( template, classEditor, styleEditor, SpacingEditor.context() );
+      this.ctx = this.context;
       this.texts = SpacingEditor.texts();
       if ( this.ctx.breakpoints.indexOf( SpacingEditor.breakpoint ) < 0 ) {
         SpacingEditor.breakpoint = "xs";
       }
-
-      let fields = template.content.cloneNode( true );
-      this.element = fields.firstElementChild;
+      let fields = this.fields;
 
       // breakpoints: the remembered one is kept for the next block
       this.breakpointGroup = fields.querySelector( ".js--breakpoints" );
@@ -439,23 +427,7 @@
       this.menu.hidden = true;
       this.menu.addEventListener( "mousedown", e => e.preventDefault() ); // the field keeps the focus
 
-      // changes made in the editors are shown in the panel
-      [ classEditor, styleEditor ].forEach( editor => {
-        let onChange = editor.onChange;
-        editor.onChange = value => {
-          if ( onChange ) {
-            onChange( value );
-          }
-          this.render();
-        };
-      } );
-
-      container.appendChild( fields );
-      this.render();
-    }
-
-    current() {
-      return SpacingEditor.state( this.classEditor.getValue(), this.styleEditor.getValue(), this.ctx );
+      this.mount( container );
     }
 
     render() {
@@ -463,9 +435,7 @@
       let bp = SpacingEditor.breakpoint;
       this.breakpointButtons.forEach( btn => {
         let b = btn.dataset.breakpoint;
-        let pressed = b === bp;
-        btn.classList.toggle( "active", pressed );
-        btn.setAttribute( "aria-pressed", pressed ? "true" : "false" );
+        InspectorPanel.press( btn, b === bp );
         // a breakpoint with values of its own is marked
         let has = PROPERTIES.some( p => SIDES.some( s => state.classes[ b ][ p ][ s ] !== null ) ) ||
           ( b === "xs" && PROPERTIES.some( p => SIDES.some( s => state.style[ p ][ s ] !== null ) ) );
@@ -493,9 +463,7 @@
         input.title = title;
       } );
       Object.keys( this.locks ).forEach( property => {
-        let on = !!SpacingEditor.locked[ property ];
-        this.locks[ property ].classList.toggle( "active", on );
-        this.locks[ property ].setAttribute( "aria-pressed", on ? "true" : "false" );
+        InspectorPanel.press( this.locks[ property ], SpacingEditor.locked[ property ] );
       } );
     }
 
@@ -529,29 +497,6 @@
       }
       this.change( { breakpoint: bp, property: property, sides: sides, value: value || null } );
       this.closeMenu();
-    }
-
-    /**
-     * Writes the change into the editors and calls their onChange (the inserter applies it)
-     * @param {Object} change - see apply()
-     */
-    change( change ) {
-      let classValue = this.classEditor.getValue();
-      let styleValue = this.styleEditor.getValue();
-      let result = SpacingEditor.apply( classValue, styleValue, change, this.ctx );
-      if ( result.style !== styleValue ) {
-        this.styleEditor.setValue( result.style );
-        if ( this.styleEditor.onChange ) {
-          this.styleEditor.onChange( this.styleEditor.getValue() );
-        }
-      }
-      if ( result.class !== classValue ) {
-        this.classEditor.setValue( result.class );
-        if ( this.classEditor.onChange ) {
-          this.classEditor.onChange( this.classEditor.getValue() );
-        }
-      }
-      this.render();
     }
 
     openMenu( input ) {

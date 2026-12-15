@@ -13,7 +13,8 @@
  *   let classEditor = new UTILS.CssClassEditor( ..., { onChange: ... } );
  *   UTILS.FullWidthEditor.attach( container, classEditor ); // appended to container
  *
- * The switch calls the class editor's own onChange after changing its value, so the inserter applies the change as usual.
+ * The switch calls the class editor's own onChange after changing its value, so the inserter applies the change as usual
+ * (the common base UTILS.InspectorPanel, inspector_panel.js).
  * Without the template (#full_width_editor) nothing is shown.
  *
  * Reading and changing the class don't need DOM (testable in Node.js):
@@ -23,14 +24,19 @@
  *
  * Dependencies:
  *
- * css_class_editor.js (parse())
+ * inspector_panel.js (the base: attach(), the connection with the editors), css_class_editor.js (parse())
  * _full_width_editor.tpl (the switch), _md_block_editor.scss (.md-inspector__section)
  */
 ( function( root ) {
 
   let CssClassEditor = ( typeof module !== "undefined" && module.exports ) ? require( "./css_class_editor.js" ) : root.UTILS.CssClassEditor;
+  let InspectorPanel = ( typeof module !== "undefined" && module.exports ) ? require( "./inspector_panel.js" ) : root.UTILS.InspectorPanel;
 
-  class FullWidthEditor {
+  class FullWidthEditor extends InspectorPanel {
+
+    static get templateId() {
+      return "full_width_editor";
+    }
 
     /**
      * The class stretching a block across the viewport; null when the web's layout can't do it
@@ -75,40 +81,27 @@
      * @returns {FullWidthEditor|null} null when not enabled or without the template
      */
     static attach( container, classEditor ) {
-      let cls = FullWidthEditor.className();
-      let template = root.document && root.document.getElementById( "full_width_editor" );
-      if ( !cls || !template ) {
+      if ( !FullWidthEditor.className() ) {
         return null;
       }
-      return new FullWidthEditor( container, template, classEditor, cls );
+      return super.attach( container, classEditor );
     }
 
-    constructor( container, template, classEditor, cls ) {
-      this.classEditor = classEditor;
-      this.cls = cls;
-      let fields = template.content.cloneNode( true );
-      this.element = fields.firstElementChild;
+    constructor( container, template, classEditor ) {
+      super( template, classEditor, null, FullWidthEditor.className() ); // context: the class
+      this.cls = this.context;
+      let fields = this.fields;
       this.checkbox = fields.querySelector( ".js--full-width" );
-      this.checkbox.id = "full_width_editor_" + ( ++FullWidthEditor.count );
+      this.checkbox.id = this.id;
       fields.querySelector( "label.js--full-width-label" ).htmlFor = this.checkbox.id;
       let hint = fields.querySelector( ".js--full-width-class" );
       if ( hint ) {
-        hint.textContent = cls;
+        hint.textContent = this.cls;
       }
 
       this.checkbox.addEventListener( "change", () => this.change( this.checkbox.checked ) );
 
-      // changes made in the class editor are shown in the switch
-      let onChange = classEditor.onChange;
-      classEditor.onChange = value => {
-        if ( onChange ) {
-          onChange( value );
-        }
-        this.render();
-      };
-
-      container.appendChild( fields );
-      this.render();
+      this.mount( container );
     }
 
     render() {
@@ -120,19 +113,9 @@
      * @param {Boolean} on
      */
     change( on ) {
-      let classValue = this.classEditor.getValue();
-      let result = FullWidthEditor.apply( classValue, this.cls, on );
-      if ( result !== classValue ) {
-        this.classEditor.setValue( result );
-        if ( this.classEditor.onChange ) {
-          this.classEditor.onChange( this.classEditor.getValue() );
-        }
-      }
-      this.render();
+      this.write( { class: FullWidthEditor.apply( this.classValue(), this.cls, on ) } );
     }
   }
-
-  FullWidthEditor.count = 0;
 
   if ( typeof module !== "undefined" && module.exports ) {
     module.exports = FullWidthEditor;

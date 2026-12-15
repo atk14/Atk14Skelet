@@ -22,7 +22,8 @@
  *   let styleEditor = new UTILS.InlineStyleEditor( ..., { onChange: ... } );
  *   UTILS.ColorEditor.attach( container, classEditor, styleEditor ); // appended to container
  *
- * The panel calls the editors' own onChange after changing their values, so the inserter applies the change as usual.
+ * The panel calls the editors' own onChange after changing their values, so the inserter applies the change as usual
+ * (the common base UTILS.InspectorPanel, inspector_panel.js).
  * Without the template (#color_editor) nothing is shown; without Coloris the custom color is a plain text field.
  *
  * Reading and changing the values don't need DOM (testable in Node.js):
@@ -35,7 +36,7 @@
  *
  * Dependencies:
  *
- * css_class_editor.js, inline_style_editor.js (parse() and serialize())
+ * inspector_panel.js (the base: attach(), the connection with the editors), css_class_editor.js, inline_style_editor.js (parse() and serialize())
  * _color_editor.tpl (the panel, the classes and the colors), _md_block_editor.scss,
  * md_preview_content.scss (the web's palette), Coloris (vendor.js, vendor.css; optional)
  */
@@ -43,13 +44,18 @@
 
   let CssClassEditor = ( typeof module !== "undefined" && module.exports ) ? require( "./css_class_editor.js" ) : root.UTILS.CssClassEditor;
   let InlineStyleEditor = ( typeof module !== "undefined" && module.exports ) ? require( "./inline_style_editor.js" ) : root.UTILS.InlineStyleEditor;
+  let InspectorPanel = ( typeof module !== "undefined" && module.exports ) ? require( "./inspector_panel.js" ) : root.UTILS.InspectorPanel;
 
   let PROPERTIES = { background: "background-color", text: "color" };
 
   // Bootstrap 4 defaults, when the web's palette is not found in the page
   let DEFAULT_THEME = [ "primary", "secondary", "success", "info", "warning", "danger", "light", "dark" ];
 
-  class ColorEditor {
+  class ColorEditor extends InspectorPanel {
+
+    static get templateId() {
+      return "color_editor";
+    }
 
     // The classes and the colors outside $theme-colors; overridden by window.colorEditorConfig (_color_editor.tpl)
     static config() {
@@ -243,20 +249,13 @@
       return !( root.CSS && root.CSS.supports ) || root.CSS.supports( "color", value );
     }
 
-    /**
-     * Appends the panel to the container and connects it with the class and style editors
-     * @param {Element} container
-     * @param {CssClassEditor} classEditor
-     * @param {InlineStyleEditor} styleEditor
-     * @returns {ColorEditor|null} null without the template
-     */
+    // The panel; Coloris gets its options first
     static attach( container, classEditor, styleEditor ) {
-      let template = root.document && root.document.getElementById( "color_editor" );
-      if ( !template ) {
+      if ( !this.template() ) {
         return null;
       }
       ColorEditor.setUpColoris();
-      return new ColorEditor( container, template, classEditor, styleEditor );
+      return super.attach( container, classEditor, styleEditor );
     }
 
     // Options of Coloris for the custom colors of the panel (an instance, the page's other pickers keep theirs)
@@ -289,19 +288,11 @@
     }
 
     constructor( container, template, classEditor, styleEditor ) {
-      this.classEditor = classEditor;
-      this.styleEditor = styleEditor;
-      this.palettes = ColorEditor.palettes();
-      let id = "color_editor_" + ( ++ColorEditor.count );
-
-      let fields = template.content.cloneNode( true );
-      this.element = fields.firstElementChild;
+      super( template, classEditor, styleEditor, ColorEditor.palettes() );
+      this.palettes = this.context;
       this.rows = {};
       Object.keys( PROPERTIES ).forEach( key => {
-        let label = fields.querySelector( ".js--" + key + "-label" );
-        let group = fields.querySelector( ".js--" + key );
-        label.id = id + "_" + key + "_label";
-        group.setAttribute( "aria-labelledby", label.id );
+        let group = this.labelGroup( key );
         let none = group.querySelector( ".js--none" );
         let field = group.querySelector( ".js--custom" );
         let input = field.querySelector( "input" );
@@ -366,23 +357,7 @@
         this.rows[ key ] = { swatches: swatches, field: field, input: input };
       } );
 
-      // changes made in the editors are shown in the panel
-      [ classEditor, styleEditor ].forEach( editor => {
-        let onChange = editor.onChange;
-        editor.onChange = value => {
-          if ( onChange ) {
-            onChange( value );
-          }
-          this.render();
-        };
-      } );
-
-      container.appendChild( fields );
-      this.render();
-    }
-
-    current() {
-      return ColorEditor.state( this.classEditor.getValue(), this.styleEditor.getValue(), this.palettes );
+      this.mount( container );
     }
 
     render() {
@@ -392,9 +367,7 @@
         let color = state[ key ];
         row.swatches.forEach( btn => {
           let name = btn.dataset.color;
-          let pressed = name ? !!( color && color.name === name ) : !color;
-          btn.classList.toggle( "active", pressed );
-          btn.setAttribute( "aria-pressed", pressed ? "true" : "false" );
+          InspectorPanel.press( btn, name ? color && color.name === name : !color );
         } );
         let custom = color && color.custom ? color.custom : "";
         row.field.classList.toggle( "active", !!custom );
@@ -405,31 +378,8 @@
       } );
     }
 
-    /**
-     * Writes the change into the editors and calls their onChange (the inserter applies it)
-     * @param {Object} changes - see apply()
-     */
-    change( changes ) {
-      let classValue = this.classEditor.getValue();
-      let styleValue = this.styleEditor.getValue();
-      let result = ColorEditor.apply( classValue, styleValue, changes, this.palettes );
-      if ( result.style !== styleValue ) {
-        this.styleEditor.setValue( result.style );
-        if ( this.styleEditor.onChange ) {
-          this.styleEditor.onChange( this.styleEditor.getValue() );
-        }
-      }
-      if ( result.class !== classValue ) {
-        this.classEditor.setValue( result.class );
-        if ( this.classEditor.onChange ) {
-          this.classEditor.onChange( this.classEditor.getValue() );
-        }
-      }
-      this.render();
-    }
   }
 
-  ColorEditor.count = 0;
   ColorEditor.escapeHandled = false;
 
   if ( typeof module !== "undefined" && module.exports ) {

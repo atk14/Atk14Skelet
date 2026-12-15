@@ -16,7 +16,8 @@
  *   let styleEditor = new UTILS.InlineStyleEditor( ..., { onChange: ... } );
  *   UTILS.TypographyEditor.attach( container, classEditor, styleEditor ); // appended to container
  *
- * The panel calls the editors' own onChange after changing their values, so the inserter applies the change as usual.
+ * The panel calls the editors' own onChange after changing their values, so the inserter applies the change as usual
+ * (the common base UTILS.InspectorPanel, inspector_panel.js).
  * Without the template (#typography_editor) nothing is shown.
  *
  * Reading and changing the values don't need DOM (testable in Node.js):
@@ -27,13 +28,14 @@
  *
  * Dependencies:
  *
- * css_class_editor.js, inline_style_editor.js (parse() and serialize())
+ * inspector_panel.js (the base: attach(), the connection with the editors), css_class_editor.js, inline_style_editor.js (parse() and serialize())
  * _typography_editor.tpl (the panel and the classes), _md_block_editor.scss
  */
 ( function( root ) {
 
   let CssClassEditor = ( typeof module !== "undefined" && module.exports ) ? require( "./css_class_editor.js" ) : root.UTILS.CssClassEditor;
   let InlineStyleEditor = ( typeof module !== "undefined" && module.exports ) ? require( "./inline_style_editor.js" ) : root.UTILS.InlineStyleEditor;
+  let InspectorPanel = ( typeof module !== "undefined" && module.exports ) ? require( "./inspector_panel.js" ) : root.UTILS.InspectorPanel;
 
   // CSS values of the properties recognized in the style attribute (lowercase)
   let STYLE_VALUES = {
@@ -42,7 +44,11 @@
     italic: { property: "font-style", values: { true: [ "italic", "oblique" ] } },
   };
 
-  class TypographyEditor {
+  class TypographyEditor extends InspectorPanel {
+
+    static get templateId() {
+      return "typography_editor";
+    }
 
     // The classes; overridden by window.typographyEditorConfig (_typography_editor.tpl)
     static config() {
@@ -134,34 +140,11 @@
       };
     }
 
-    /**
-     * Appends the panel to the container and connects it with the class and style editors
-     * @param {Element} container
-     * @param {CssClassEditor} classEditor
-     * @param {InlineStyleEditor} styleEditor
-     * @returns {TypographyEditor|null} null without the template
-     */
-    static attach( container, classEditor, styleEditor ) {
-      let template = root.document && root.document.getElementById( "typography_editor" );
-      if ( !template ) {
-        return null;
-      }
-      return new TypographyEditor( container, template, classEditor, styleEditor );
-    }
-
     constructor( container, template, classEditor, styleEditor ) {
-      this.classEditor = classEditor;
-      this.styleEditor = styleEditor;
-      this.config = TypographyEditor.config();
-      let id = "typography_editor_" + ( ++TypographyEditor.count );
-
-      let fields = template.content.cloneNode( true );
-      this.element = fields.firstElementChild;
-      [ "align", "weight" ].forEach( name => {
-        let label = fields.querySelector( ".js--" + name + "-label" );
-        label.id = id + "_" + name + "_label";
-        fields.querySelector( ".js--" + name ).setAttribute( "aria-labelledby", label.id );
-      } );
+      super( template, classEditor, styleEditor, TypographyEditor.config() );
+      this.config = this.context;
+      let fields = this.fields;
+      [ "align", "weight" ].forEach( name => this.labelGroup( name ) );
       this.alignButtons = [ ...fields.querySelectorAll( ".js--align [data-align]" ) ].filter( btn => this.config.align[ btn.dataset.align ] );
       fields.querySelectorAll( ".js--align [data-align]" ).forEach( btn => {
         if ( this.alignButtons.indexOf( btn ) < 0 ) {
@@ -183,62 +166,16 @@
       this.weightSelect.addEventListener( "change", () => this.change( { weight: this.weightSelect.value || null } ) );
       this.italicButton.addEventListener( "click", () => this.change( { italic: !this.current().italic } ) );
 
-      // changes made in the editors are shown in the panel
-      [ classEditor, styleEditor ].forEach( editor => {
-        let onChange = editor.onChange;
-        editor.onChange = value => {
-          if ( onChange ) {
-            onChange( value );
-          }
-          this.render();
-        };
-      } );
-
-      container.appendChild( fields );
-      this.render();
-    }
-
-    current() {
-      return TypographyEditor.state( this.classEditor.getValue(), this.styleEditor.getValue(), this.config );
+      this.mount( container );
     }
 
     render() {
       let state = this.current();
-      this.alignButtons.forEach( btn => {
-        let pressed = state.align === btn.dataset.align;
-        btn.classList.toggle( "active", pressed );
-        btn.setAttribute( "aria-pressed", pressed ? "true" : "false" );
-      } );
+      this.alignButtons.forEach( btn => InspectorPanel.press( btn, state.align === btn.dataset.align ) );
       this.weightSelect.value = state.weight || "";
-      this.italicButton.classList.toggle( "active", state.italic );
-      this.italicButton.setAttribute( "aria-pressed", state.italic ? "true" : "false" );
-    }
-
-    /**
-     * Writes the change into the editors and calls their onChange (the inserter applies it)
-     * @param {Object} changes - see apply()
-     */
-    change( changes ) {
-      let classValue = this.classEditor.getValue();
-      let styleValue = this.styleEditor.getValue();
-      let result = TypographyEditor.apply( classValue, styleValue, changes, this.config );
-      if ( result.style !== styleValue ) {
-        this.styleEditor.setValue( result.style );
-        if ( this.styleEditor.onChange ) {
-          this.styleEditor.onChange( this.styleEditor.getValue() );
-        }
-      }
-      if ( result.class !== classValue ) {
-        this.classEditor.setValue( result.class );
-        if ( this.classEditor.onChange ) {
-          this.classEditor.onChange( this.classEditor.getValue() );
-        }
-      }
-      this.render();
+      InspectorPanel.press( this.italicButton, state.italic );
     }
   }
-
-  TypographyEditor.count = 0;
 
   if ( typeof module !== "undefined" && module.exports ) {
     module.exports = TypographyEditor;
