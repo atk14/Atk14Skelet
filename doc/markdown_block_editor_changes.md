@@ -30,7 +30,7 @@ All new, in `public/admin/scripts/utils/`. The models have no DOM and are tested
 | `md_shortcodes.js` | Finds shortcode tags, pairs them, parses params like DrInk Markdown, builds opening tags. | editor |
 | `md_row_layout.js` | Column widths of `[row]`/`[col]` per breakpoint from Bootstrap classes and back. | editor |
 | `md_tabs_model.js`, `md_collapse_model.js`, `md_css_model.js` | Models of `[tabs]`, `[collapse]` and a Custom CSS block (`<style>`) changed without touching the content. | editor |
-| `md_preview_styles.js` | `<style>` in a preview scoped to the preview (`@scope`), so custom CSS doesn't leak into the admin. | editor |
+| `md_preview_styles.js` | `<style>` in a preview scoped to the preview (`@scope`), so custom CSS doesn't leak into the admin; the configured background (`applyBackground()`); responsive classes of the rendered content renamed for the container queries of `md_preview_content.scss` (`adaptClasses()`, `pl-md-5` → `pl-cq-md-5`). | editor |
 | `md_editor_inserts.js` | Registry of insertable things/designers: fills the "Insert" dropdown and the "Add block" menu, finds the editor of a block. | editor |
 | `md_editor_toolbar_helper.js` | Buttons, dropdowns and the "Blocks" view button in bootstrap-markdown-editor's toolbar. | editor |
 | `md_editor_save_buttons.js` | The form's save buttons copied into the fullscreen toolbar, Ctrl+S. | editor |
@@ -79,7 +79,8 @@ All new except `layout_designer.js`. Each registers itself in `MDEditorInserts`;
 | `_iobject_inserter.scss` | **New.** The object picker. | project |
 | `_layout_designer.scss` | The designer as a dialog; columns in the inspector. | editor |
 | `_md_preview.scss` | Applied to the block view too (`.md-preview, .md-blocks`); only the frame of previews now, the web's styles moved to `md_preview_content.scss`. | project |
-| `md_preview_content.scss` | **New.** A stylesheet of its own (`md_preview_content.min.css`, linked in the admin layout) for the content of previews and the block view, compiled with the web's variables: Bootstrap (without root, reboot, grid, forms) and the web's components nested under `.md-preview__viewport`, so colors, headings and links look like on the web; dark mode fixes of the content; the web's `$theme-colors` and `$spacers` as `:root` custom properties for the colors and spacing panels. It imports the web's styles, so it stays project-specific. | project |
+| `_md_preview_grid.scss` | **Removed.** The grid emulated by container queries (hardcoded Bootstrap breakpoints) is replaced by the web's grid in `md_preview_content.scss`. | project |
+| `md_preview_content.scss` | **New.** A stylesheet of its own (`md_preview_content.min.css`, linked in the admin layout) for the content of previews and the block view, compiled with the web's variables: Bootstrap (without root, reboot, forms) and the web's components nested under `.md-preview__viewport`, widths by container queries of the viewport (redefined breakpoint mixins; the grid and the utilities with marked responsive class names, `col-cq-md-6`), so colors, headings and links look like on the web; dark mode fixes of the content; the web's `$theme-colors` and `$spacers` as `:root` custom properties for the colors and spacing panels. It imports the web's styles, so it stays project-specific. | project |
 | `_dark_mode.scss` | Dark mode for dialogs, the block view and Ace (selection, cursor). | editor (now inside the project's dark mode file) |
 | `_forms.scss` | The save buttons in the fullscreen toolbar; the editor's sizing rules applied to the block view too. | editor |
 | `_nav-login.scss` | Icons of dropdown items (`.dropdown-item__icon`, used by the "Insert" dropdown). | editor (placed in an unrelated file) |
@@ -139,7 +140,7 @@ All new except `layout_designer.js`. Each registers itself in `MDEditorInserts`;
 
 - **atk14/drink-markdown ≥ 0.8.12:** `style` param of `[row]`/`[col]` (released upstream in 0.8.12; this repository uses 0.8.13 via symlinks `app/helpers/block.drink_shortcode__{row,col}.php` and their templates). `MarkdownField` calls `DrinkMarkdown::getBlockShortcodes()` and `getFunctionShortcodes()`. `composer.json` still requires `^0.8`; it should require `^0.8.12`.
 - **npm:** no new dependencies; the editor uses what `develop` already has (`ace-builds`, `sortablejs`, `bootstrap-markdown-editor-4`, `swiper`, `@fortawesome/fontawesome-free` with its metadata, Bootstrap 4).
-- **Browser:** native `<dialog>`, CSS `@scope` and container queries (preview grid), ES2022 class fields (`static x = …`); `dialog.js` has fallbacks for Invoker Commands and `closedby`.
+- **Browser:** native `<dialog>`, CSS `@scope` and container queries (widths of previews), ES2022 class fields (`static x = …`); `dialog.js` has fallbacks for Invoker Commands and `closedby`.
 
 ## Coupling points to solve when packaging
 

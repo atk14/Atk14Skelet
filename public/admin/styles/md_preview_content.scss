@@ -10,10 +10,19 @@
  * Everything is nested under .md-preview__viewport. Left out of Bootstrap:
  * - root, reboot: they style html/body, and reboot's element rules (button, input, label...) would restyle
  *   the block view's own controls inside the viewport; the base typography of the content is set below instead;
- * - grid: columns follow the width of the preview, not of the window (container queries, _md_preview_grid.scss
- *   in the admin's stylesheet);
  * - forms and the components content doesn't use (navbar, dropdown, modal, carousel...): the block view's
  *   inputs keep the admin's look.
+ *
+ * Widths follow the preview (phone, tablet, desktop: the viewport is narrowed, not the window), not the window:
+ * - Bootstrap's breakpoint mixins (media-breakpoint-up/-down/-between/-only) are redefined to write container queries
+ *   of the viewport instead of media queries, so Bootstrap's components and the web's components using the mixins
+ *   follow the preview; a plain @media in the web's styles still follows the window;
+ * - the responsive classes of the grid and of the utilities (col-md-6, pl-md-5, d-lg-none...) would be matched by
+ *   the admin's own Bootstrap too, by media queries of the window (with !important), so here they are compiled with
+ *   a marker in their names (col-cq-md-6, pl-cq-md-5) and the preview renames the classes of the rendered content
+ *   (MDPreviewStyles.adaptClasses() in md_preview_styles.js); the source keeps the real names.
+ * The widths of the conditions are lowered by the viewport's padding (2 × 0.75rem, see _md_preview.scss): a container
+ * query measures the viewport's content, a media query the whole width, so a tablet preview 768px wide is md.
  */
 
 @import "node_modules/bootstrap/scss/functions";
@@ -23,6 +32,74 @@
 @import "../../styles/application_variables";
 
 @import "node_modules/bootstrap/scss/mixins";
+
+// Container queries of the viewport instead of media queries (see above); keep in sync with md_preview_styles.js
+$md-preview-container: md-preview__viewport;
+$md-preview-viewport-padding: 24px;
+$md-preview-class-marker: "cq-"; // MDPreviewStyles.classMarker
+
+@function md-preview-width( $width ) {
+  @return $width - $md-preview-viewport-padding;
+}
+
+@mixin media-breakpoint-up( $name, $breakpoints: $grid-breakpoints ) {
+  $min: breakpoint-min( $name, $breakpoints );
+  @if $min {
+    @container #{$md-preview-container} (min-width: #{md-preview-width( $min )}) {
+      @content;
+    }
+  } @else {
+    @content;
+  }
+}
+
+@mixin media-breakpoint-down( $name, $breakpoints: $grid-breakpoints ) {
+  $max: breakpoint-max( $name, $breakpoints );
+  @if $max {
+    @container #{$md-preview-container} (max-width: #{md-preview-width( $max )}) {
+      @content;
+    }
+  } @else {
+    @content;
+  }
+}
+
+@mixin media-breakpoint-between( $lower, $upper, $breakpoints: $grid-breakpoints ) {
+  $min: breakpoint-min( $lower, $breakpoints );
+  $max: breakpoint-max( $upper, $breakpoints );
+  @if $min != null and $max != null {
+    @container #{$md-preview-container} (min-width: #{md-preview-width( $min )}) and (max-width: #{md-preview-width( $max )}) {
+      @content;
+    }
+  } @else if $max == null {
+    @include media-breakpoint-up( $lower, $breakpoints ) {
+      @content;
+    }
+  } @else if $min == null {
+    @include media-breakpoint-down( $upper, $breakpoints ) {
+      @content;
+    }
+  }
+}
+
+@mixin media-breakpoint-only( $name, $breakpoints: $grid-breakpoints ) {
+  $min: breakpoint-min( $name, $breakpoints );
+  $next: breakpoint-next( $name, $breakpoints );
+  $max: breakpoint-max( $name, $breakpoints );
+  @if $min != null and $max != null {
+    @include media-breakpoint-between( $name, $name, $breakpoints ) {
+      @content;
+    }
+  } @else if $max == null {
+    @include media-breakpoint-up( $name, $breakpoints ) {
+      @content;
+    }
+  } @else if $min == null {
+    @include media-breakpoint-down( $next, $breakpoints ) {
+      @content;
+    }
+  }
+}
 
 // The web's palette for the colors in the inspector of the block view (public/admin/scripts/utils/color_editor.js):
 // the names of $theme-colors (including the colors a project adds to it) and their values. Prefixed, the admin's
@@ -45,6 +122,7 @@ $frontend-spacer-names: "";
   $frontend-spacer-names: $frontend-spacer-names + " " + $name;
 }
 :root {
+  --frontend-container-queries: 1; // the responsive classes are compiled with the marker, see MDPreviewStyles.adaptClasses()
   --frontend-spacers: #{$frontend-spacer-names};
   @each $name, $value in $spacers {
     --frontend-spacer-#{$name}: #{$value};
@@ -80,6 +158,10 @@ $frontend-spacer-names: "";
     margin-bottom: $paragraph-margin-bottom;
   }
 
+  // the preview's width, see the container queries above (the same name in md_preview_styles.js)
+  container-type: inline-size;
+  container-name: $md-preview-container;
+
   // Bootstrap with the web's variables
   @import "node_modules/bootstrap/scss/type";
   @import "node_modules/bootstrap/scss/images";
@@ -95,8 +177,29 @@ $frontend-spacer-names: "";
   @import "node_modules/bootstrap/scss/media";
   @import "node_modules/bootstrap/scss/list-group";
   @import "node_modules/bootstrap/scss/close";
-  @import "node_modules/bootstrap/scss/utilities";
+}
 
+// The grid and the utilities: responsive classes with the marker (col-cq-md-6, pl-cq-md-5, see above).
+// The infix is redefined globally (the grid's mixins are global, a function defined inside a rule would be local)
+// and Bootstrap's own one is restored for the rest.
+@function breakpoint-infix( $name, $breakpoints: $grid-breakpoints ) {
+  @return if( breakpoint-min( $name, $breakpoints ) == null, "", "-#{$md-preview-class-marker}#{$name}" );
+}
+.md-preview__viewport {
+  @import "node_modules/bootstrap/scss/grid";
+  @import "node_modules/bootstrap/scss/utilities";
+  // .col-xs-* of old content (Bootstrap 3)
+  @for $i from 1 through $grid-columns {
+    .col-xs-#{$i} {
+      @extend .col-#{$i};
+    }
+  }
+}
+@function breakpoint-infix( $name, $breakpoints: $grid-breakpoints ) {
+  @return if( breakpoint-min( $name, $breakpoints ) == null, "", "-#{$name}" );
+}
+
+.md-preview__viewport {
   // the web's components used in content
   @import "../../styles/articles";
   @import "../../styles/cards";

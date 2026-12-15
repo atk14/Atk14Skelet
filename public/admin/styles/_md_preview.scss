@@ -1,13 +1,13 @@
 /***
  * The frame of the Markdown preview in the admin interface (both in the editor's preview and in the block view,
- * see _md_block_editor.scss): the viewport, the preview mode toggler, columns of the grid by the preview's width.
- * The content itself (Bootstrap and the web's components with the web's variables) is in md_preview_content.scss.
+ * see _md_block_editor.scss): the viewport, the preview mode toggler.
+ * The content itself (Bootstrap including the grid and the web's components with the web's variables, widths
+ * by container queries of the viewport) is in md_preview_content.scss.
  */
 
 .md-preview, .md-blocks {
   $max-page-width: 1400px;
   // the content itself is styled by md_preview_content.scss (a stylesheet of its own, compiled with the web's variables)
-  @import "md_preview_grid";
 
   position: relative;
   color: $body-color;
