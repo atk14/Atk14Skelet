@@ -57,10 +57,19 @@ definedef("ARTICLE_BODY_MAX_WIDTH",825);
 //   and the class doing it (class); the web's styles must define the class.
 // background_color: the background the web's content sits on, for the block view and the preview (an inline style
 //   of .md-preview__viewport), e.g. "#f8f9fa"; null = the web's $body-bg (public/admin/styles/md_preview_content.scss).
+// colors: the project's own colors offered for backgrounds and texts in the inspector, after white, black and the web's
+//   $theme-colors (those are offered always, as bg-*/text-* classes); by name, either by a value only (written as an
+//   inline style) or with the web's utility classes (a property without a class is written as an inline style,
+//   false = not offered for it), e.g.
+//   "colors" => [
+//     "cream" => "#f5ecd7",
+//     "brand-light" => ["value" => "#fde8ea", "background" => "bg-brand-light", "text" => false],
+//   ],
 definedef("MD_BLOCK_EDITOR_CONFIG",[
 	"breakpoints" => ["sm" => 576, "md" => 768, "lg" => 992, "xl" => 1200],
 	"full_width" => ["enabled" => false, "class" => "fullwidth"],
 	"background_color" => null,
+	"colors" => [],
 ]);
 
 definedef("SIGN_UP_FOR_NEWSLETTER_ENABLED",true);

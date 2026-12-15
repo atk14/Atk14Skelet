@@ -39,7 +39,7 @@ All new, in `public/admin/scripts/utils/`. The models have no DOM and are tested
 | `dialog.js` | `UTILS.Dialog`: native `<dialog>` helpers with fallbacks for Invoker Commands and `closedby`. | editor |
 | `css_class_editor.js`, `inline_style_editor.js` | A class attribute as chips, a style attribute as rows of declarations; used by all designers. | editor |
 | `typography_editor.js` | Typography panel (alignment, weight, italics) as classes; class map from `window.typographyEditorConfig`. | editor |
-| `color_editor.js` | **New.** Colors panel (background, text) in the inspector of `[div]`, `[row]` and columns: swatches of the web's palette (transparent, white, black, `$theme-colors` read from `md_preview_content.scss`) written as `bg-*`/`text-*` classes, custom colors (Coloris) as inline style; classes and extra colors from `window.colorEditorConfig`. | editor |
+| `color_editor.js` | **New.** Colors panel (background, text) in the inspector of `[div]`, `[row]` and columns: swatches of the web's palette (white, black, `$theme-colors` read from `md_preview_content.scss`, the project's own colors from `MD_BLOCK_EDITOR_CONFIG["colors"]`) written as `bg-*`/`text-*` classes, custom colors (Coloris) as inline style; classes and extra colors from `window.colorEditorConfig`. | editor |
 | `full_width_editor.js` | A switch "Full width of the screen" in the inspector of `[div]` and `[row]`, adds/removes the class from `MD_BLOCK_EDITOR_CONFIG["full_width"]`; shown only when enabled. | editor |
 
 ## JavaScript – designers
@@ -119,14 +119,14 @@ All new except `layout_designer.js`. Each registers itself in `MDEditorInserts`;
 | File | Change | Belongs to |
 |---|---|---|
 | `gulpfile-admin.js` | The new scripts in `applicationScripts` (order matters); task `generate-fa-icons-admin` (`fa_icons.json` from `@fortawesome/fontawesome-free` metadata) added to the build; `styles-admin` also compiles `md_preview_content.scss`; `scripts-admin` finishes when both bundles are written; Coloris (`@melloware/coloris`, a new devDependency in `package.json`) in `vendorScripts` and `vendorStyles`. | project (integration) |
-| `config/settings.php` | `MD_BLOCK_EDITOR_CONFIG`: the project's configuration of the editor, `breakpoints` of the web's grid (the layout designer's widths per breakpoint, the Custom CSS block's tabs; keep them equal to the web's `$grid-breakpoints`) `full_width` (enabled, class name) and `background_color` (the background of the block view and the preview, an inline style; null = the web's `$body-bg`). Rendered as `window.mdBlockEditorConfig` by `app/views/admin/shared/layout/_md_block_editor_config.tpl` (**new**). | editor/PHP (setting) |
+| `config/settings.php` | `MD_BLOCK_EDITOR_CONFIG`: the project's configuration of the editor, `breakpoints` of the web's grid (the layout designer's widths per breakpoint, the Custom CSS block's tabs; keep them equal to the web's `$grid-breakpoints`) `full_width` (enabled, class name) and `background_color` (the background of the block view and the preview, an inline style; null = the web's `$body-bg`) and `colors` (the project's own colors for the colors panel, by name: a value, or with the web's utility classes). Rendered as `window.mdBlockEditorConfig` by `app/views/admin/shared/layout/_md_block_editor_config.tpl` (**new**). | editor/PHP (setting) |
 | `public/admin/images/icon-tabs.svg` | **New.** Icon of the tab designer. | editor |
 
 ## Tests and documentation
 
 | File | Change | Belongs to |
 |---|---|---|
-| `test/js/run.js`, `test/js/tc_*.js` | **New.** Node.js tests (no dependencies) of the tokenizer, shortcodes, row layout, models, class/style editors, typography, colors, full width; 85 tests. | editor |
+| `test/js/run.js`, `test/js/tc_*.js` | **New.** Node.js tests (no dependencies) of the tokenizer, shortcodes, row layout, models, class/style editors, typography, colors, full width; 86 tests. | editor |
 | `test/js/check_tokenizer_roundtrip.js` | **New.** Checks that real texts survive `tokenize()` + `join()`. | editor |
 | `test/js/export_markdown_sources` | **New.** Exports page/article texts from the database for the check above. | project |
 | `test/controllers/api/tc_markdown.php`, `test/fields/tc_markdown_field.php`, `test/helpers/tc_drink_shortcode_{spacer,tabs,row,linklist}.php` | **New.** Tests of the PHP side. | editor/PHP (need a project's environment) |

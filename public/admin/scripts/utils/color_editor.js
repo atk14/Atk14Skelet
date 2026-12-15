@@ -10,9 +10,9 @@
  *   into the style, and the palette's classes of the property are removed;
  * - a color of the palette without a utility class (in Bootstrap 4 black) is written as a declaration too.
  *
- * The palette: transparent (background only), white, black and the web's $theme-colors, including the colors
- * a project adds to the map. Their names and values come from CSS custom properties written by
- * public/admin/styles/md_preview_content.scss (--md-theme-colors, --md-theme-color-<name>), compiled with the web's
+ * The palette: white, black, the web's $theme-colors, including the colors a project adds to the map,
+ * and the project's own colors from window.mdBlockEditorConfig.colors (the setting MD_BLOCK_EDITOR_CONFIG, see colors()). Their names and values come from CSS custom properties written by
+ * public/admin/styles/md_preview_content.scss (--frontend-theme-colors, --frontend-theme-color-<name>), compiled with the web's
  * variables. The classes and the other colors come from window.colorEditorConfig
  * (app/views/admin/shared/editor_modals/_color_editor.tpl), a project with other utility classes overrides the template.
  *
@@ -57,13 +57,45 @@
         classes: { background: "bg-{name}", text: "text-{name}" },
         // a class: the color is written as the class; null: as a declaration with the value; false: not offered
         extra: [
-          { name: "transparent", value: "transparent", background: "bg-transparent", text: false },
           { name: "white", value: "#fff", background: "bg-white", text: "text-white" },
           { name: "black", value: "#000", background: null, text: null },
         ],
         theme: null, // [ { name, value } ]; null = from md_preview_content.scss, see themeColors()
+        colors: null, // the project's own colors, [ { name, value, background, text } ]; null = see colors()
       };
       return Object.assign( defaults, root.colorEditorConfig || {} );
+    }
+
+    /**
+     * The project's own colors, offered after the web's $theme-colors: window.mdBlockEditorConfig.colors
+     * (MD_BLOCK_EDITOR_CONFIG["colors"] in config/settings.php), given by name, either by a value only
+     * (written as an inline style) or with the web's utility classes (a property without a class is written
+     * as an inline style, false = not offered for it):
+     *
+     *   { cream: "#f5ecd7", "brand-light": { value: "#fde8ea", background: "bg-brand-light", text: false } }
+     *
+     * @param {Object|Array} colors - optional, window.mdBlockEditorConfig.colors by default; an array of { name, ... } is taken too
+     * @returns {Array} [ { name, value, background, text } ]
+     */
+    static colors( colors ) {
+      if ( colors === undefined ) {
+        colors = root.mdBlockEditorConfig && root.mdBlockEditorConfig.colors;
+      }
+      if ( !colors ) {
+        return [];
+      }
+      let entries = Array.isArray( colors ) ? colors.map( c => [ c && c.name, c ] ) : Object.keys( colors ).map( name => [ name, colors[ name ] ] );
+      return entries
+        .map( ( [ name, c ] ) => {
+          c = typeof c === "string" ? { value: c } : ( c || {} );
+          return {
+            name: String( name || "" ).trim(),
+            value: String( c.value || "" ).trim(),
+            background: c.background === undefined ? null : c.background,
+            text: c.text === undefined ? null : c.text,
+          };
+        } )
+        .filter( c => c.name && c.value );
     }
 
     /**
@@ -75,8 +107,8 @@
         return [];
       }
       let css = root.getComputedStyle( root.document.documentElement );
-      let names = css.getPropertyValue( "--md-theme-colors" ).trim().split( /\s+/ ).filter( n => n );
-      let prefix = "--md-theme-color-";
+      let names = css.getPropertyValue( "--frontend-theme-colors" ).trim().split( /\s+/ ).filter( n => n );
+      let prefix = "--frontend-theme-color-";
       if ( !names.length ) {
         // the content stylesheet is not linked: Bootstrap's names with the admin's own colors
         names = DEFAULT_THEME;
@@ -107,6 +139,7 @@
         ( config.extra || [] ).forEach( c => add( c.name, c.value, c[ key ] === undefined ? null : c[ key ] ) );
         let pattern = config.classes && config.classes[ key ];
         theme.forEach( c => add( c.name, c.value, pattern ? pattern.replace( "{name}", c.name ) : null ) );
+        ( config.colors || ColorEditor.colors() ).forEach( c => add( c.name, c.value, c[ key ] ) );
         result[ key ] = list;
       } );
       return result;
@@ -276,7 +309,7 @@
         this.palettes[ key ].forEach( color => {
           let btn = root.document.createElement( "button" );
           btn.type = "button";
-          btn.className = "color-editor__swatch" + ( color.name === "transparent" ? " color-editor__swatch--transparent" : "" );
+          btn.className = "color-editor__swatch";
           btn.dataset.color = color.name;
           btn.style.setProperty( "--swatch-color", color.value );
           let how = color.class || ( PROPERTIES[ key ] + ": " + color.value );

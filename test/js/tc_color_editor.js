@@ -11,20 +11,44 @@ module.exports = {
 
   test_palettes() {
     var p = palettes();
-    assert.deepEqual( p.background.map( c => c.name ), [ "transparent", "white", "black", "primary", "dark", "brand" ] );
-    // transparent is not offered for the text
+    assert.deepEqual( p.background.map( c => c.name ), [ "white", "black", "primary", "dark", "brand" ] );
     assert.deepEqual( p.text.map( c => c.name ), [ "white", "black", "primary", "dark", "brand" ] );
-    assert.deepEqual( p.background[ 3 ], { name: "primary", value: "#007bff", class: "bg-primary" } );
+    assert.deepEqual( p.background[ 2 ], { name: "primary", value: "#007bff", class: "bg-primary" } );
     assert.equal( p.text[ 4 ].class, "text-brand" ); // a color added to $theme-colors
     // black has no class in Bootstrap 4
-    assert.equal( p.background[ 2 ].class, null );
+    assert.equal( p.background[ 1 ].class, null );
     // a theme color of the same name as an extra one is offered once
     var q = ColorEditor.palettes( Object.assign( ColorEditor.config(), { theme: [ { name: "white", value: "#fefefe" } ] } ) );
-    assert.deepEqual( q.background.map( c => c.name ), [ "transparent", "white", "black" ] );
-    assert.equal( q.background[ 1 ].value, "#fff" );
+    assert.deepEqual( q.background.map( c => c.name ), [ "white", "black" ] );
+    assert.equal( q.background[ 0 ].value, "#fff" );
+    // false: not offered
+    var n = ColorEditor.palettes( { classes: { background: "bg-{name}", text: "text-{name}" }, extra: [ { name: "transparent", value: "transparent", background: "bg-transparent", text: false } ], theme: [] } );
+    assert.deepEqual( [ n.background.length, n.text.length ], [ 1, 0 ] );
     // other classes (Bootstrap 5)
     var r = ColorEditor.palettes( { classes: { background: "bg-{name}", text: "text-{name}" }, extra: [ { name: "black", value: "#000", background: "bg-black", text: "text-black" } ], theme: [] } );
     assert.equal( r.text[ 0 ].class, "text-black" );
+  },
+
+  test_colors() {
+    // by name: a value only, or with classes
+    assert.deepEqual( ColorEditor.colors( { cream: "#f5ecd7", "brand-light": { value: "#fde8ea", background: "bg-brand-light", text: false } } ), [
+      { name: "cream", value: "#f5ecd7", background: null, text: null },
+      { name: "brand-light", value: "#fde8ea", background: "bg-brand-light", text: false },
+    ] );
+    // an empty PHP array, nothing, incomplete colors
+    assert.deepEqual( ColorEditor.colors( [] ), [] );
+    assert.deepEqual( ColorEditor.colors( null ), [] );
+    assert.deepEqual( ColorEditor.colors( { cream: "", " ": "#fff" } ), [] );
+    // offered after the theme colors; a name already offered is skipped
+    var p = ColorEditor.palettes( Object.assign( ColorEditor.config(), { theme: THEME, colors: ColorEditor.colors( { cream: "#f5ecd7", "brand-light": { value: "#fde8ea", background: "bg-brand-light", text: false }, primary: "#123456" } ) } ) );
+    assert.deepEqual( p.background.map( c => c.name ), [ "white", "black", "primary", "dark", "brand", "cream", "brand-light" ] );
+    assert.deepEqual( p.text.map( c => c.name ), [ "white", "black", "primary", "dark", "brand", "cream" ] );
+    assert.equal( p.background.find( c => c.name === "primary" ).value, "#007bff" );
+    // written as an inline style or as the class; recognized back
+    assert.deepEqual( ColorEditor.apply( "card", "", { background: { name: "cream" } }, p ), { class: "card", style: "background-color: #f5ecd7;" } );
+    assert.deepEqual( ColorEditor.apply( "card", "", { background: { name: "brand-light" } }, p ), { class: "card bg-brand-light", style: "" } );
+    assert.deepEqual( ColorEditor.state( "", "background-color: #F5ECD7", p ).background, { name: "cream" } );
+    assert.deepEqual( ColorEditor.state( "bg-brand-light", "", p ).background, { name: "brand-light" } );
   },
 
   test_state() {

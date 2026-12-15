@@ -713,10 +713,6 @@ button.md-inspector__crumb {
 .color-editor__swatch--none {
   background: $white linear-gradient( to top right, transparent calc( 50% - 1px ), $danger calc( 50% - 1px ), $danger calc( 50% + 1px ), transparent calc( 50% + 1px ) );
 }
-// transparent: a checkerboard
-.color-editor__swatch--transparent {
-  background: repeating-conic-gradient( $gray-300 0% 25%, $white 0% 50% ) 50% / 0.5rem 0.5rem;
-}
 .color-editor__custom.clr-field {
   flex: 1 1 6.5rem;
   min-width: 6.5rem;
