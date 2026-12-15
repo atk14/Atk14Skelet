@@ -82,6 +82,7 @@ var applicationScripts = [
 	"public/admin/scripts/utils/collapse_designer.js",
 	"public/admin/scripts/utils/typography_editor.js",
 	"public/admin/scripts/utils/color_editor.js",
+	"public/admin/scripts/utils/spacing_editor.js",
 	"public/admin/scripts/utils/full_width_editor.js",
 	"public/admin/scripts/utils/spacer_editor.js",
 	"public/admin/scripts/utils/css_designer.js",

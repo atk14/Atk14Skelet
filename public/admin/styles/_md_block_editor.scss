@@ -678,6 +678,170 @@ button.md-inspector__crumb {
   }
 }
 
+// padding and margin of a block in the inspector (spacing_editor.js): a box model like in the developer tools
+.spacing-editor {
+  position: relative; // the menu of steps
+}
+.spacing-editor__breakpoints {
+  display: flex;
+  margin-bottom: 0.5rem;
+  .btn {
+    flex: 1 1 auto;
+    padding-left: 0.25rem;
+    padding-right: 0.25rem;
+  }
+}
+// a breakpoint with values of its own
+.spacing-editor__breakpoints .spacing-editor__bp--set:not(.active)::after {
+  content: "";
+  display: inline-block;
+  width: 0.35rem;
+  height: 0.35rem;
+  margin-left: 0.2rem;
+  vertical-align: 0.15em;
+  border-radius: 50%;
+  background: $primary;
+}
+.spacing-editor__box {
+  display: grid;
+  grid-template-columns: auto minmax( 0, 1fr ) auto;
+  grid-template-areas: "label label label" ". top ." "left inner right" ". bottom .";
+  align-items: center;
+  justify-items: center;
+  gap: 0.2rem;
+  padding: 0.15rem 0.3rem 0.3rem;
+  border: 1px dashed $gray-500;
+  border-radius: $border-radius;
+  font-size: 0.75rem;
+}
+.spacing-editor__box--margin {
+  background: rgba( $orange, 0.08 );
+}
+.spacing-editor__box--padding {
+  grid-area: inner;
+  justify-self: stretch;
+  border-style: solid;
+  background: rgba( $green, 0.08 );
+}
+.spacing-editor__label {
+  grid-area: label;
+  justify-self: stretch;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: $text-muted;
+  body.dark-mode & {
+    color: $gray-500;
+  }
+}
+.spacing-editor__top { grid-area: top; }
+.spacing-editor__left { grid-area: left; }
+.spacing-editor__right { grid-area: right; }
+.spacing-editor__bottom { grid-area: bottom; }
+.spacing-editor__content {
+  grid-area: inner;
+  justify-self: stretch;
+  min-width: 1rem;
+  height: 1.5rem;
+  border: 1px solid $gray-400;
+  border-radius: $border-radius-sm;
+  background: rgba( $blue, 0.08 );
+}
+.spacing-editor__input {
+  width: 2.5rem;
+  height: 1.5rem;
+  padding: 0 0.15rem;
+  border: 1px solid $input-border-color;
+  border-radius: $border-radius-sm;
+  background: $input-bg;
+  color: $input-color;
+  font-family: $font-family-monospace;
+  font-size: 0.75rem;
+  text-align: center;
+  &::placeholder {
+    color: $gray-500;
+  }
+  &:focus {
+    outline: 0;
+    border-color: $input-focus-border-color;
+    box-shadow: $input-btn-focus-box-shadow;
+  }
+  &:disabled {
+    background: $input-disabled-bg;
+    cursor: not-allowed;
+  }
+  &.is-invalid {
+    border-color: $danger;
+  }
+  body.dark-mode & {
+    border-color: $gray-600;
+    background: $gray-800;
+    color: $white;
+    &:disabled {
+      background: $gray-700;
+    }
+  }
+}
+// a custom value (an inline style)
+.spacing-editor__input--custom {
+  font-style: italic;
+  border-color: $primary;
+}
+.spacing-editor__lock {
+  padding: 0 0.25rem;
+  border: 0;
+  border-radius: $border-radius-sm;
+  background: none;
+  color: $gray-500;
+  font-size: 0.7rem;
+  line-height: 1.4;
+  &.active {
+    background: $primary;
+    color: $white;
+  }
+}
+.spacing-editor__menu {
+  position: absolute;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem;
+  max-width: 11rem;
+  padding: 0.25rem;
+  border: 1px solid rgba( $black, 0.15 );
+  border-radius: $border-radius;
+  background: $white;
+  box-shadow: $box-shadow-sm;
+  &[hidden] {
+    display: none;
+  }
+  body.dark-mode & {
+    border-color: $gray-600;
+    background: $gray-800;
+  }
+}
+.spacing-editor__step {
+  min-width: 1.75rem;
+  padding: 0.1rem 0.25rem;
+  border: 1px solid $gray-300;
+  border-radius: $border-radius-sm;
+  background: none;
+  color: inherit;
+  font-family: $font-family-monospace;
+  font-size: 0.75rem;
+  &:hover {
+    background: $gray-200;
+  }
+  &.active {
+    border-color: $primary;
+    background: $primary;
+    color: $white;
+  }
+  body.dark-mode &:hover:not(.active) {
+    background: $gray-700;
+  }
+}
+
 // colors of a block in the inspector (color_editor.js): swatches of the web's palette and a custom color (Coloris)
 .color-editor__colors {
   display: flex;

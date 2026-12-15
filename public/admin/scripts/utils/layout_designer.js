@@ -225,14 +225,17 @@ window.UTILS.LayoutDesigner = class {
     } );
   }
 
-  // Text alignment, font weight and italics (see typography_editor.js), background and text color (color_editor.js)
-  // of the [row] or of a column, under the other fields
+  // Text alignment, font weight and italics (see typography_editor.js), background and text color (color_editor.js),
+  // padding and margin (spacing_editor.js) of the [row] or of a column, under the other fields
   typographyInspector( container, editors ) {
     if ( window.UTILS.TypographyEditor ) {
       window.UTILS.TypographyEditor.attach( container, editors.classEditor, editors.styleEditor );
     }
     if ( window.UTILS.ColorEditor ) {
       window.UTILS.ColorEditor.attach( container, editors.classEditor, editors.styleEditor );
+    }
+    if ( window.UTILS.SpacingEditor ) {
+      window.UTILS.SpacingEditor.attach( container, editors.classEditor, editors.styleEditor );
     }
   }
 

@@ -38,6 +38,19 @@ $frontend-theme-color-names: "";
   }
 }
 
+// The web's $spacers for padding and margin in the inspector (public/admin/scripts/utils/spacing_editor.js):
+// the steps (including those a project adds) and their sizes
+$frontend-spacer-names: "";
+@each $name, $value in $spacers {
+  $frontend-spacer-names: $frontend-spacer-names + " " + $name;
+}
+:root {
+  --frontend-spacers: #{$frontend-spacer-names};
+  @each $name, $value in $spacers {
+    --frontend-spacer-#{$name}: #{$value};
+  }
+}
+
 .md-preview__viewport {
   // the base typography of the web's body (reboot is left out, see above)
   font-family: $font-family-base;
