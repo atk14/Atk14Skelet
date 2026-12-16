@@ -898,6 +898,40 @@ button.md-inspector__crumb {
     box-shadow: 0 0 0 1px $primary;
   }
 }
+// margin and padding of the selected block drawn over it while a field of the spacing panel is hovered or focused
+// (md_block_editor.js, drawSpacingHighlight()), in the colors of the browser's developer tools
+$md-highlight-margin: rgb( 246, 178, 107 );
+$md-highlight-padding: rgb( 147, 196, 125 );
+.md-spacing-highlight {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+}
+.md-spacing-highlight__margin,
+.md-spacing-highlight__padding {
+  position: absolute;
+  box-sizing: border-box;
+  border-style: solid;
+}
+.md-spacing-highlight__margin {
+  inset: 0;
+  border-color: rgba( $md-highlight-margin, 0.3 );
+}
+.md-spacing-highlight__padding {
+  border-color: rgba( $md-highlight-padding, 0.3 );
+}
+// the highlighted property (all sides or one) is stronger
+@each $property, $color in ( margin: $md-highlight-margin, padding: $md-highlight-padding ) {
+  .md-spacing-highlight[data-property="#{$property}"][data-side="all"] .md-spacing-highlight__#{$property} {
+    border-color: rgba( $color, 0.75 );
+  }
+  @each $side in top, right, bottom, left {
+    .md-spacing-highlight[data-property="#{$property}"][data-side="#{$side}"] .md-spacing-highlight__#{$property} {
+      border-#{$side}-color: rgba( $color, 0.85 );
+    }
+  }
+}
+
 // border, rounded corners and shadow of a block in the inspector (border_editor.js); the colors are .color-editor__*
 .border-editor__line {
   display: flex;

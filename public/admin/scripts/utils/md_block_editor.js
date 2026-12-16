@@ -288,6 +288,8 @@ window.UTILS.MDBlockEditor = class {
     this.selected = null; // path
     this.selectedElement = null;
     this.selectedPart = null; // index of a selected part of the selected container (a column), see selectPart()
+    this.spacingHighlight = null; // { property, side } of the selected block highlighted by the inspector, see drawSpacingHighlight()
+    this.spacingOverlay = null;
     this.viewport.addEventListener( "focusin", e => {
       let blockEl = e.target.closest( ".md-block" );
       if ( blockEl && blockEl.dataset.path !== undefined && blockEl.dataset.path !== this.selected ) {
@@ -502,6 +504,7 @@ window.UTILS.MDBlockEditor = class {
     let cache = window.UTILS.MDBlockEditor.renderCache;
     this.fetchRendered( pending.map( el => el.mdSource ) ).then( () => {
       this.fillElements( pending );
+      this.drawSpacingHighlight(); // the selected block's content is there now
     } ).catch( () => {
       pending.forEach( el => {
         if ( !cache.has( el.mdKey ) ) {
@@ -1674,6 +1677,74 @@ window.UTILS.MDBlockEditor = class {
       partEl.classList.add( "md-blocks-list--selected" );
     }
     this.updateInspector();
+    this.drawSpacingHighlight(); // the block may have been rendered again
+  }
+
+  /**
+   * Margin and padding of the selected block (or of its selected part, a column) drawn over it like in the browser's
+   * developer tools, while a field of the spacing panel is hovered or focused (this.spacingHighlight = { property, side },
+   * see spacing_editor.js); the highlighted property and side are stronger. Drawn in the block's element (positioned),
+   * so it scrolls with it; drawn again when the block is rendered again.
+   */
+  drawSpacingHighlight() {
+    if ( this.spacingOverlay ) {
+      this.spacingOverlay.remove();
+      this.spacingOverlay = null;
+    }
+    let highlight = this.spacingHighlight;
+    let block = this.selectedElement;
+    if ( !highlight || !block || !block.isConnected || !this.viewport.contains( block ) ) {
+      return;
+    }
+    let target;
+    if ( this.selectedPart !== null && this.selectedPart !== undefined ) {
+      let list = block.mdLists && block.mdLists[ this.selectedPart ];
+      target = list && list.parentElement; // the column holding the list of its blocks
+    } else {
+      target = block.querySelector( ":scope > .md-block__content > *" );
+    }
+    if ( !target ) {
+      return;
+    }
+    let css = window.getComputedStyle( target );
+    let sides = [ "top", "right", "bottom", "left" ];
+    let size = prefix => {
+      let result = {};
+      sides.forEach( side => {
+        let name = prefix.replace( "%s", side.charAt( 0 ).toUpperCase() + side.slice( 1 ) );
+        result[ side ] = Math.max( 0, parseFloat( css[ name ] ) || 0 ); // a negative margin isn't drawn
+      } );
+      return result;
+    };
+    let margin = size( "margin%s" );
+    let padding = size( "padding%s" );
+    let border = size( "border%sWidth" );
+    let r = target.getBoundingClientRect();
+    let b = block.getBoundingClientRect();
+    let widths = s => sides.map( side => s[ side ] + "px" ).join( " " );
+
+    let overlay = document.createElement( "div" );
+    overlay.className = "md-spacing-highlight";
+    overlay.dataset.property = highlight.property;
+    overlay.dataset.side = highlight.side || "all";
+    overlay.style.left = ( r.left - b.left - block.clientLeft - margin.left ) + "px";
+    overlay.style.top = ( r.top - b.top - block.clientTop - margin.top ) + "px";
+    overlay.style.width = ( r.width + margin.left + margin.right ) + "px";
+    overlay.style.height = ( r.height + margin.top + margin.bottom ) + "px";
+    let marginBox = document.createElement( "div" );
+    marginBox.className = "md-spacing-highlight__margin";
+    marginBox.style.borderWidth = widths( margin );
+    let paddingBox = document.createElement( "div" );
+    paddingBox.className = "md-spacing-highlight__padding";
+    paddingBox.style.left = ( margin.left + border.left ) + "px";
+    paddingBox.style.top = ( margin.top + border.top ) + "px";
+    paddingBox.style.width = Math.max( 0, r.width - border.left - border.right ) + "px";
+    paddingBox.style.height = Math.max( 0, r.height - border.top - border.bottom ) + "px";
+    paddingBox.style.borderWidth = widths( padding );
+    overlay.appendChild( marginBox );
+    overlay.appendChild( paddingBox );
+    block.appendChild( overlay );
+    this.spacingOverlay = overlay;
   }
 
   /**
@@ -1744,6 +1815,11 @@ window.UTILS.MDBlockEditor = class {
       } else {
         this.focusBlock( target.dataset.path );
       }
+    } );
+    // a panel highlights a part of the selected block (spacing_editor.js: its margin or padding)
+    this.inspector.addEventListener( "mdinspector:highlight", e => {
+      this.spacingHighlight = e.detail || null;
+      this.drawSpacingHighlight();
     } );
     // changes of the fields are applied a moment after typing stops, at once when a field is left or by Enter
     this.inspector.addEventListener( "focusout", () => {
@@ -1832,6 +1908,10 @@ window.UTILS.MDBlockEditor = class {
     }
     this.inspectorState = r ? { path: selected, part: part, raw: raw, editing: editing } : null;
     inspector.innerHTML = "";
+    if ( this.spacingHighlight ) {
+      this.spacingHighlight = null; // the panel highlighting it is gone
+      this.drawSpacingHighlight();
+    }
     let el = ( tagName, className, text ) => {
       let node = document.createElement( tagName );
       node.className = className;

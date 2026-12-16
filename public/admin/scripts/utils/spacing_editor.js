@@ -10,7 +10,10 @@
  * - a custom value (12px, 1.5rem...) is written into the style (padding-top: 12px, or the shorthand when all sides have one);
  *   an inline style isn't responsive and wins over the classes, so it can be set for all widths only, and the side's
  *   fields of the other breakpoints are disabled;
- * - a breakpoint shows its own values, values inherited from narrower breakpoints are shown as placeholders.
+ * - a breakpoint shows its own values, values inherited from narrower breakpoints are shown as placeholders;
+ * - the hovered (or focused) field or box is highlighted in the block view like in the browser's developer tools:
+ *   the panel triggers the event "mdinspector:highlight" (bubbling, detail { property, side } or null; side null = all sides),
+ *   the block view (md_block_editor.js, drawSpacingHighlight()) draws the selected block's margin and padding.
  *
  * The steps come from CSS custom properties written by public/admin/styles/md_preview_content.scss
  * (--frontend-spacers, --frontend-spacer-<step>), compiled with the web's variables, the breakpoints from
@@ -419,6 +422,38 @@
         btn.addEventListener( "click", () => {
           SpacingEditor.locked[ property ] = !SpacingEditor.locked[ property ];
           this.render();
+          this.highlight();
+        } );
+      } );
+
+      // the hovered or focused field (or box) is highlighted in the block view
+      this.hovered = null;
+      this.focused = null;
+      this.highlighted = null;
+      this.element.addEventListener( "mouseover", e => {
+        let input = e.target.closest( ".spacing-editor__input" );
+        let box = e.target.closest( ".spacing-editor__box" );
+        if ( input ) {
+          this.hovered = { property: input.dataset.property, side: input.dataset.side };
+        } else if ( box ) {
+          this.hovered = { property: box.classList.contains( "spacing-editor__box--padding" ) ? "padding" : "margin", side: null };
+        } else {
+          this.hovered = null;
+        }
+        this.highlight();
+      } );
+      this.element.addEventListener( "mouseleave", () => {
+        this.hovered = null;
+        this.highlight();
+      } );
+      this.inputs.forEach( input => {
+        input.addEventListener( "focus", () => {
+          this.focused = { property: input.dataset.property, side: input.dataset.side };
+          this.highlight();
+        } );
+        input.addEventListener( "blur", () => {
+          this.focused = null;
+          this.highlight();
         } );
       } );
 
@@ -465,6 +500,20 @@
       Object.keys( this.locks ).forEach( property => {
         InspectorPanel.press( this.locks[ property ], SpacingEditor.locked[ property ] );
       } );
+    }
+
+    /**
+     * Tells the block view which part of the block to highlight: the hovered field (or box), else the focused one;
+     * a locked property (all sides at once) is highlighted on all sides
+     */
+    highlight() {
+      let h = this.hovered || this.focused;
+      let detail = h ? { property: h.property, side: SpacingEditor.locked[ h.property ] ? null : h.side } : null;
+      if ( JSON.stringify( detail ) === JSON.stringify( this.highlighted ) ) {
+        return;
+      }
+      this.highlighted = detail;
+      this.element.dispatchEvent( new root.CustomEvent( "mdinspector:highlight", { bubbles: true, detail: detail } ) );
     }
 
     // "3 = 1rem"; a custom value as it is
