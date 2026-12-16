@@ -211,7 +211,7 @@ window.UTILS.LayoutDesigner = class {
     fields.querySelector( ".js--layout" ).addEventListener( "click", () => options.edit() );
     let editors = this.attrsInspector( fields, options, options.index, col.attrs, true );
     container.appendChild( fields );
-    this.typographyInspector( container, editors );
+    this.typographyInspector( container, editors, { border: true } );
     return true;
   }
 
@@ -226,8 +226,9 @@ window.UTILS.LayoutDesigner = class {
   }
 
   // Text alignment, font weight and italics (see typography_editor.js), background and text color (color_editor.js),
-  // padding and margin (spacing_editor.js) of the [row] or of a column, under the other fields
-  typographyInspector( container, editors ) {
+  // padding and margin (spacing_editor.js) of the [row] or of a column, under the other fields; border, rounded corners
+  // and shadow (border_editor.js) of a column only (options.border): a row's negative margins put its border off the content
+  typographyInspector( container, editors, options ) {
     if ( window.UTILS.TypographyEditor ) {
       window.UTILS.TypographyEditor.attach( container, editors.classEditor, editors.styleEditor );
     }
@@ -236,6 +237,9 @@ window.UTILS.LayoutDesigner = class {
     }
     if ( window.UTILS.SpacingEditor ) {
       window.UTILS.SpacingEditor.attach( container, editors.classEditor, editors.styleEditor );
+    }
+    if ( window.UTILS.BorderEditor && options && options.border ) {
+      window.UTILS.BorderEditor.attach( container, editors.classEditor, editors.styleEditor );
     }
   }
 

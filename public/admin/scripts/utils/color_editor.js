@@ -49,7 +49,8 @@
   let InlineStyleEditor = ( typeof module !== "undefined" && module.exports ) ? require( "./inline_style_editor.js" ) : root.UTILS.InlineStyleEditor;
   let InspectorPanel = ( typeof module !== "undefined" && module.exports ) ? require( "./inspector_panel.js" ) : root.UTILS.InspectorPanel;
 
-  let PROPERTIES = { background: "background-color", text: "color" };
+  // the properties a palette can be made for (palettes() makes them for the keys of config.classes)
+  let PROPERTIES = { background: "background-color", text: "color", border: "border-color" };
 
   // Bootstrap 4 defaults, when the web's palette is not found in the page
   let DEFAULT_THEME = [ "primary", "secondary", "success", "info", "warning", "danger", "light", "dark" ];
@@ -104,6 +105,7 @@
             value: String( c.value || "" ).trim(),
             background: c.background === undefined ? null : c.background,
             text: c.text === undefined ? null : c.text,
+            border: c.border === undefined ? null : c.border,
           };
         } )
         .filter( c => c.name && c.value );
@@ -129,7 +131,7 @@
     }
 
     /**
-     * The colors offered for both properties
+     * The colors offered for the properties, those of config.classes (background, text; border in border_editor.js)
      * @param {Object} config - optional, see config()
      * @returns {Object} { background: [ { name, value, class } ], text: [...] }; class null = written as a declaration
      */
@@ -137,7 +139,7 @@
       config = config || ColorEditor.config();
       let theme = config.theme || ColorEditor.themeColors();
       let result = {};
-      Object.keys( PROPERTIES ).forEach( key => {
+      Object.keys( config.classes || {} ).filter( key => PROPERTIES[ key ] ).forEach( key => {
         let seen = {};
         let list = [];
         let add = ( name, value, cls ) => {
@@ -178,7 +180,7 @@
       let classes = CssClassEditor.parse( classValue );
       let declarations = InlineStyleEditor.parse( styleValue );
       let result = {};
-      Object.keys( PROPERTIES ).forEach( key => {
+      Object.keys( palettes ).filter( key => PROPERTIES[ key ] ).forEach( key => {
         let palette = palettes[ key ] || [];
         let byClass = palette.find( c => c.class && classes.indexOf( c.class ) >= 0 );
         if ( byClass ) {
@@ -219,7 +221,7 @@
       let declarations = InlineStyleEditor.parse( styleValue );
       let originalClasses = classes.join( " " );
       let originalStyle = InlineStyleEditor.serialize( declarations );
-      Object.keys( PROPERTIES ).forEach( key => {
+      Object.keys( palettes ).filter( key => PROPERTIES[ key ] ).forEach( key => {
         if ( !( key in changes ) ) {
           return;
         }
@@ -437,70 +439,11 @@
       this.texts = ColorEditor.texts();
       this.contrastInfo = this.fields.querySelector( ".js--contrast" );
       this.rows = {};
-      Object.keys( PROPERTIES ).forEach( key => {
-        let group = this.labelGroup( key );
-        let none = group.querySelector( ".js--none" );
-        let field = group.querySelector( ".js--custom" );
-        let input = field.querySelector( "input" );
-        let swatches = [ none ];
-        this.palettes[ key ].forEach( color => {
-          let btn = root.document.createElement( "button" );
-          btn.type = "button";
-          btn.className = "color-editor__swatch";
-          btn.dataset.color = color.name;
-          btn.style.setProperty( "--swatch-color", color.value );
-          let how = color.class || ( PROPERTIES[ key ] + ": " + color.value );
-          btn.title = color.name + " (" + how + ")";
-          btn.setAttribute( "aria-label", color.name );
-          btn.setAttribute( "aria-pressed", "false" );
-          group.insertBefore( btn, field );
-          swatches.push( btn );
+      Object.keys( this.palettes ).forEach( key => {
+        this.rows[ key ] = new ColorSwatches( this.labelGroup( key ), this.palettes[ key ], PROPERTIES[ key ], {
+          current: () => this.current()[ key ],
+          change: color => this.change( { [ key ]: color } ),
         } );
-        swatches.forEach( btn => btn.addEventListener( "click", () => {
-          let name = btn.dataset.color;
-          let current = this.current()[ key ];
-          // a click on the pressed swatch removes the color
-          let change = {};
-          change[ key ] = name && !( current && current.name === name ) ? { name: name } : null;
-          this.change( change );
-        } ) );
-
-        let commit = () => {
-          let value = input.value.trim();
-          let current = this.current()[ key ];
-          let change = {};
-          if ( !value ) {
-            if ( !current || !current.custom ) {
-              return;
-            }
-            change[ key ] = null;
-          } else if ( ColorEditor.isColor( value ) ) {
-            change[ key ] = { custom: value };
-          } else {
-            this.render(); // not a color: back to the current value
-            return;
-          }
-          this.change( change );
-        };
-        input.addEventListener( "change", commit );
-        input.addEventListener( "keydown", e => {
-          if ( e.key === "Enter" ) {
-            commit();
-          }
-        } );
-        // the picker is open: its value isn't replaced when the panel is rendered
-        input.addEventListener( "open", () => { this.picking = input; } );
-        // Coloris triggers "change" only after the picker is closed (in a timeout): a click closing it may have
-        // already selected another block, so the color is committed when it's closed (Esc reverts the value first)
-        input.addEventListener( "close", () => {
-          this.picking = null;
-          commit();
-        } );
-        // the theme of the picker follows the admin's dark mode
-        field.addEventListener( "pointerdown", () => ColorEditor.setUpColoris() );
-        field.addEventListener( "focusin", () => ColorEditor.setUpColoris() );
-
-        this.rows[ key ] = { swatches: swatches, field: field, input: input };
       } );
 
       this.mount( container );
@@ -508,20 +451,7 @@
 
     render() {
       let state = this.current();
-      Object.keys( PROPERTIES ).forEach( key => {
-        let row = this.rows[ key ];
-        let color = state[ key ];
-        row.swatches.forEach( btn => {
-          let name = btn.dataset.color;
-          InspectorPanel.press( btn, name ? color && color.name === name : !color );
-        } );
-        let custom = color && color.custom ? color.custom : "";
-        row.field.classList.toggle( "active", !!custom );
-        if ( this.picking !== row.input ) {
-          row.input.value = custom;
-          row.field.style.color = custom;
-        }
-      } );
+      Object.keys( this.rows ).forEach( key => this.rows[ key ].render( state[ key ] ) );
       this.renderContrast( state );
     }
 
@@ -551,6 +481,99 @@
 
   }
 
+  /**
+   * A row of swatches of a palette and a custom color (Coloris) in a group of a template:
+   *
+   *   <div class="color-editor__colors js--background" role="group">
+   *     <button type="button" class="color-editor__swatch color-editor__swatch--none js--none" data-color=""></button>
+   *     <div class="clr-field color-editor__custom js--custom"><button type="button"></button><input data-coloris></div>
+   *   </div>
+   *
+   * The swatches are inserted before the custom field. Used by the colors panel and by border_editor.js.
+   */
+  class ColorSwatches {
+
+    /**
+     * @param {Element} group
+     * @param {Array} palette - see ColorEditor.palettes()
+     * @param {String} property - the CSS property (in the swatches' titles)
+     * @param {Object} options - { current: () => { name }|{ custom }|null, change: ( { name }|{ custom }|null ) => {} }
+     */
+    constructor( group, palette, property, options ) {
+      let none = group.querySelector( ".js--none" );
+      let field = group.querySelector( ".js--custom" );
+      let input = field.querySelector( "input" );
+      this.field = field;
+      this.input = input;
+      this.picking = false;
+      this.swatches = [ none ];
+      palette.forEach( color => {
+        let btn = root.document.createElement( "button" );
+        btn.type = "button";
+        btn.className = "color-editor__swatch";
+        btn.dataset.color = color.name;
+        btn.style.setProperty( "--swatch-color", color.value );
+        btn.title = color.name + " (" + ( color.class || ( property + ": " + color.value ) ) + ")";
+        btn.setAttribute( "aria-label", color.name );
+        btn.setAttribute( "aria-pressed", "false" );
+        group.insertBefore( btn, field );
+        this.swatches.push( btn );
+      } );
+      this.swatches.forEach( btn => btn.addEventListener( "click", () => {
+        let name = btn.dataset.color;
+        let current = options.current();
+        // a click on the pressed swatch removes the color
+        options.change( name && !( current && current.name === name ) ? { name: name } : null );
+      } ) );
+
+      let commit = () => {
+        let value = input.value.trim();
+        let current = options.current();
+        if ( !value ) {
+          if ( current && current.custom ) {
+            options.change( null );
+          }
+        } else if ( ColorEditor.isColor( value ) ) {
+          options.change( { custom: value } );
+        } else {
+          this.render( current ); // not a color: back to the current value
+        }
+      };
+      input.addEventListener( "change", commit );
+      input.addEventListener( "keydown", e => {
+        if ( e.key === "Enter" ) {
+          commit();
+        }
+      } );
+      // the picker is open: its value isn't replaced when the panel is rendered
+      input.addEventListener( "open", () => { this.picking = true; } );
+      // Coloris triggers "change" only after the picker is closed (in a timeout): a click closing it may have
+      // already selected another block, so the color is committed when it's closed (Esc reverts the value first)
+      input.addEventListener( "close", () => {
+        this.picking = false;
+        commit();
+      } );
+      // the theme of the picker follows the admin's dark mode
+      field.addEventListener( "pointerdown", () => ColorEditor.setUpColoris() );
+      field.addEventListener( "focusin", () => ColorEditor.setUpColoris() );
+    }
+
+    // Shows the color: { name }|{ custom }|null
+    render( color ) {
+      this.swatches.forEach( btn => {
+        let name = btn.dataset.color;
+        InspectorPanel.press( btn, name ? color && color.name === name : !color );
+      } );
+      let custom = color && color.custom ? color.custom : "";
+      this.field.classList.toggle( "active", !!custom );
+      if ( !this.picking ) {
+        this.input.value = custom;
+        this.field.style.color = custom;
+      }
+    }
+  }
+
+  ColorEditor.Swatches = ColorSwatches;
   ColorEditor.escapeHandled = false;
 
   if ( typeof module !== "undefined" && module.exports ) {

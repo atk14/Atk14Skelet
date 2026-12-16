@@ -898,6 +898,40 @@ button.md-inspector__crumb {
     box-shadow: 0 0 0 1px $primary;
   }
 }
+// border, rounded corners and shadow of a block in the inspector (border_editor.js); the colors are .color-editor__*
+.border-editor__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem 1rem;
+}
+.border-editor__width {
+  width: 5rem;
+  font-family: $font-family-monospace;
+}
+.border-editor__selects {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+// a square with the side(s) drawn solid, the others dashed
+.border-editor__icon {
+  display: inline-block;
+  width: 0.875rem;
+  height: 0.875rem;
+  vertical-align: -0.125rem;
+  border: 1px dashed currentColor;
+  opacity: 0.9;
+  @each $side in top, right, bottom, left {
+    &--#{$side} {
+      border-#{$side}: 2px solid currentColor;
+    }
+  }
+  &--all {
+    border: 2px solid currentColor;
+  }
+}
+
 // the contrast of the text and background, a warning when it's low
 .color-editor__contrast {
   display: flex;

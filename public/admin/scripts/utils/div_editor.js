@@ -154,6 +154,9 @@ window.UTILS.DivEditor = class {
     if ( window.UTILS.SpacingEditor ) {
       window.UTILS.SpacingEditor.attach( container, classEditor, styleEditor );
     }
+    if ( window.UTILS.BorderEditor ) {
+      window.UTILS.BorderEditor.attach( container, classEditor, styleEditor );
+    }
     if ( window.UTILS.FullWidthEditor ) {
       window.UTILS.FullWidthEditor.attach( container, classEditor ); // only when the web's layout can do it
     }

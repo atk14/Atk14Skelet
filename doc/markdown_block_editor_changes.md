@@ -40,8 +40,9 @@ All new, in `public/admin/scripts/utils/`. The models have no DOM and are tested
 | `css_class_editor.js`, `inline_style_editor.js` | A class attribute as chips, a style attribute as rows of declarations; used by all designers. | editor |
 | `inspector_panel.js` | **New.** The common base of the inspector's panels (typography, colors, spacing, full width): the template lookup in `attach()`, the connection with the class/style editors (`onChange`), writing the result of the panel's static `apply()`. | editor |
 | `typography_editor.js` | Typography panel (alignment, weight, italics) as classes; class map from `window.typographyEditorConfig`. | editor |
-| `color_editor.js` | **New.** Colors panel (background, text) in the inspector of `[div]`, `[row]` and columns: swatches of the web's palette (white, black, `$theme-colors` read from `md_preview_content.scss`, the project's own colors from `MD_BLOCK_EDITOR_CONFIG["colors"]`) written as `bg-*`/`text-*` classes, custom colors (Coloris) as inline style; classes and extra colors from `window.colorEditorConfig`. Shows the contrast of text and background, a warning under 4.5:1 (WCAG AA). | editor |
+| `color_editor.js` | **New.** Colors panel (background, text) in the inspector of `[div]`, `[row]` and columns: swatches of the web's palette (white, black, `$theme-colors` read from `md_preview_content.scss`, the project's own colors from `MD_BLOCK_EDITOR_CONFIG["colors"]`) written as `bg-*`/`text-*` classes, custom colors (Coloris) as inline style; classes and extra colors from `window.colorEditorConfig`. Shows the contrast of text and background, a warning under 4.5:1 (WCAG AA). The swatch row is `ColorEditor.Swatches`, shared with the border panel. | editor |
 | `spacing_editor.js` | **New.** Spacing panel in the inspector of `[div]`, `[row]` and columns: padding and margin as a box model per breakpoint; steps of the web's `$spacers` (read from `md_preview_content.scss`) written as Bootstrap utility classes (`pt-md-3`, fewest classes), custom values ("All" only) as inline style; class letters from `window.spacingEditorConfig`. | editor |
+| `border_editor.js` | **New.** Border and shadow panel in the inspector of `[div]` and columns: sides (`border`, `border-top`…), color (the web's palette as `border-*`, custom as `border-color`), width (`border-width`; classes when the web has them), rounded corners, shadow; custom width/color as `!important` (Bootstrap's border classes are); classes from `window.borderEditorConfig`. | editor |
 | `full_width_editor.js` | A switch "Full width of the screen" in the inspector of `[div]` and `[row]`, adds/removes the class from `MD_BLOCK_EDITOR_CONFIG["full_width"]`; shown only when enabled. | editor |
 
 ## JavaScript – designers
@@ -108,7 +109,7 @@ All new except `layout_designer.js`. Each registers itself in `MDEditorInserts`;
 | File | Change | Belongs to |
 |---|---|---|
 | `app/views/admin/shared/layout/_md_block_editor_texts.tpl` | **New.** UI strings of the block view (`window.mdBlockEditorTexts`). | editor/PHP |
-| `app/views/admin/shared/editor_modals/*` | **New.** Dialogs and inspector `<template>`s of the designers, each with its `window.*Texts`; `_typography_editor.tpl`, `_color_editor.tpl` and `_spacing_editor.tpl` render their class maps. | editor/PHP |
+| `app/views/admin/shared/editor_modals/*` | **New.** Dialogs and inspector `<template>`s of the designers, each with its `window.*Texts`; `_typography_editor.tpl`, `_color_editor.tpl`, `_spacing_editor.tpl` and `_border_editor.tpl` render their class maps. | editor/PHP |
 | `editor_modals/_linklist_inserter_modal.tpl` | Lists link lists (`LinkList::FindAll()`). | project |
 | `editor_modals/_iobject_inserter_modal.tpl` | Needs `iobjects_for` (the edited record). | project |
 | `editor_modals/_layout_designer.tpl` | Moved from `app/views/admin/shared/_layout_designer.tpl` (**removed**), converted to a dialog. | editor/PHP |
@@ -122,14 +123,14 @@ All new except `layout_designer.js`. Each registers itself in `MDEditorInserts`;
 | File | Change | Belongs to |
 |---|---|---|
 | `gulpfile-admin.js` | The new scripts in `applicationScripts` (order matters); task `generate-fa-icons-admin` (`fa_icons.json` from `@fortawesome/fontawesome-free` metadata) added to the build; `styles-admin` also compiles `md_preview_content.scss`; `scripts-admin` finishes when both bundles are written; Coloris (`@melloware/coloris`, a new devDependency in `package.json`) in `vendorScripts` and `vendorStyles`. | project (integration) |
-| `config/settings.php` | `MD_BLOCK_EDITOR_CONFIG`: the project's configuration of the editor, `breakpoints` of the web's grid (the layout designer's widths per breakpoint, the Custom CSS block's tabs; keep them equal to the web's `$grid-breakpoints`) `full_width` (enabled, class name) and `background_color` (the background of the block view and the preview, an inline style; null = the web's `$body-bg`) and `colors` (the project's own colors for the colors panel, by name: a value, or with the web's utility classes). Rendered as `window.mdBlockEditorConfig` by `app/views/admin/shared/layout/_md_block_editor_config.tpl` (**new**). | editor/PHP (setting) |
+| `config/settings.php` | `MD_BLOCK_EDITOR_CONFIG`: the project's configuration of the editor, `breakpoints` of the web's grid (the layout designer's widths per breakpoint, the Custom CSS block's tabs; keep them equal to the web's `$grid-breakpoints`) `full_width` (enabled, class name) and `background_color` (the background of the block view and the preview, an inline style; null = the web's `$body-bg`) and `colors` (the project's own colors for the colors and border panels, by name: a value, or with the web's utility classes). Rendered as `window.mdBlockEditorConfig` by `app/views/admin/shared/layout/_md_block_editor_config.tpl` (**new**). | editor/PHP (setting) |
 | `public/admin/images/icon-tabs.svg` | **New.** Icon of the tab designer. | editor |
 
 ## Tests and documentation
 
 | File | Change | Belongs to |
 |---|---|---|
-| `test/js/run.js`, `test/js/tc_*.js` | **New.** Node.js tests (no dependencies) of the tokenizer, shortcodes, row layout, models, class/style editors, typography, colors, spacing, full width, the panels' base; 100 tests. | editor |
+| `test/js/run.js`, `test/js/tc_*.js` | **New.** Node.js tests (no dependencies) of the tokenizer, shortcodes, row layout, models, class/style editors, typography, colors, spacing, borders, full width, the panels' base; 106 tests. | editor |
 | `test/js/check_tokenizer_roundtrip.js` | **New.** Checks that real texts survive `tokenize()` + `join()`. | editor |
 | `test/js/export_markdown_sources` | **New.** Exports page/article texts from the database for the check above. | project |
 | `test/controllers/api/tc_markdown.php`, `test/fields/tc_markdown_field.php`, `test/helpers/tc_drink_shortcode_{spacer,tabs,row,linklist}.php` | **New.** Tests of the PHP side. | editor/PHP (need a project's environment) |

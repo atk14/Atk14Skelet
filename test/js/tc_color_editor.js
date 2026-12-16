@@ -32,8 +32,8 @@ module.exports = {
   test_colors() {
     // by name: a value only, or with classes
     assert.deepEqual( ColorEditor.colors( { cream: "#f5ecd7", "brand-light": { value: "#fde8ea", background: "bg-brand-light", text: false } } ), [
-      { name: "cream", value: "#f5ecd7", background: null, text: null },
-      { name: "brand-light", value: "#fde8ea", background: "bg-brand-light", text: false },
+      { name: "cream", value: "#f5ecd7", background: null, text: null, border: null },
+      { name: "brand-light", value: "#fde8ea", background: "bg-brand-light", text: false, border: null },
     ] );
     // an empty PHP array, nothing, incomplete colors
     assert.deepEqual( ColorEditor.colors( [] ), [] );
