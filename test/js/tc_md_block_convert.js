@@ -125,4 +125,22 @@ module.exports = {
       } );
     } );
   },
+
+  test_wrap() {
+    assert.equal( MDBlockConvert.wrap( block( "## Title" ), "div" ), "[div]\n## Title\n[/div]" );
+    var wrapped = MDBlockTokenizer.tokenize( MDBlockConvert.wrap( block( "- a\n- b" ), "div" ) ).blocks;
+    assert.equal( wrapped.length, 1 );
+    assert.equal( wrapped[ 0 ].name, "div" );
+    assert.equal( wrapped[ 0 ].container.children[ 0 ].doc.blocks[ 0 ].type, "list" );
+    // a container, a [div] too
+    assert.ok( MDBlockConvert.canWrap( block( "[div class=\"x\"]\nText\n[/div]" ), "div" ) );
+    assert.ok( MDBlockConvert.canWrap( block( "[row]\n[col]A[/col]\n[/row]" ), "div" ) );
+    assert.ok( MDBlockConvert.canWrap( block( "---" ), "div" ) );
+    // not Custom CSS, link definitions
+    assert.ok( !MDBlockConvert.canWrap( block( "<style>\np { color: red; }\n</style>" ), "div" ) );
+    assert.ok( !MDBlockConvert.canWrap( block( "[a]: https://example.com" ), "div" ) );
+    // not into a shortcode that isn't a container of blocks
+    assert.ok( !MDBlockConvert.canWrap( block( "Text" ), "row" ) );
+    assert.ok( !MDBlockConvert.canWrap( block( "Text" ), "div", { blockShortcodes: [ "row", "col" ] } ) );
+  },
 };

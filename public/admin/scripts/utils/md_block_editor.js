@@ -153,6 +153,7 @@ window.UTILS.MDBlockEditor = class {
       inspectorEditedAsText: "It is edited as Markdown text: double-click it, press Enter, or click it once more.",
       blockType: "Block type",
       convertTo: "Convert to",
+      wrapInDiv: "Wrap in [div]",
       convertParagraph: "Paragraph",
       convertHeading: "Heading %s",
       convertQuote: "Quote",
@@ -2457,7 +2458,7 @@ window.UTILS.MDBlockEditor = class {
     this.showMenu( button, [
       { icon: "fa-scissors", label: this.texts.cut, title: "Ctrl+X", onClick: () => this.cutBlock( path ) },
       { icon: "fa-copy", label: this.texts.copy, title: "Ctrl+C", onClick: () => this.copyBlock( path ) },
-    ].concat( this.convertMenuItem( button, path ) ).concat( [
+    ].concat( this.convertMenuItem( button, path ) ).concat( this.wrapMenuItem( path ) ).concat( [
       { divider: true },
       { icon: "fa-code", label: this.texts.showSource, title: this.texts.showSourceTitle, onClick: () => this.showSource( path ) },
     ] ) );
@@ -2489,6 +2490,34 @@ window.UTILS.MDBlockEditor = class {
         } ) ) );
       },
     } ];
+  }
+
+  /**
+   * "Wrap in [div]" of the block's menu; nothing for a block that can't be wrapped (see MDBlockConvert.canWrap())
+   * @param {String} path
+   * @returns {Array}
+   */
+  wrapMenuItem( path ) {
+    let r = this.resolve( path );
+    let MDBlockConvert = window.UTILS.MDBlockConvert;
+    if ( !MDBlockConvert || !r || this.editing || !MDBlockConvert.canWrap( r.block, "div", this.tokenizerOptions ) ) {
+      return [];
+    }
+    return [ { icon: "fa-object-group", label: this.texts.wrapInDiv, onClick: () => this.wrapBlock( path, "div" ) } ];
+  }
+
+  /**
+   * Wraps the block into a container (a [div]); one step of the undo history, the container is selected
+   * (its inspector shows its fields)
+   * @param {String} path
+   * @param {String} name
+   */
+  wrapBlock( path, name ) {
+    this.flushInspector();
+    let r = this.resolve( path );
+    if ( r && !this.editing && window.UTILS.MDBlockConvert.canWrap( r.block, name, this.tokenizerOptions ) ) {
+      this.replaceBlock( path, window.UTILS.MDBlockConvert.wrap( r.block, name ) );
+    }
   }
 
   // The name of a target type of a conversion; { icon, text }

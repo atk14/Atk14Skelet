@@ -37,6 +37,7 @@
 		inspectorEditedAsText: "{t escape=javascript}It is edited as Markdown text: double-click it, press Enter, or click it once more.{/t}",
 		blockType: "{t escape=javascript}Block type{/t}",
 		convertTo: "{t escape=javascript}Convert to{/t}",
+		wrapInDiv: "{t escape=javascript}Wrap in [div]{/t}",
 		convertParagraph: "{t escape=javascript}Paragraph{/t}",
 		convertHeading: "{t escape=javascript}Heading %s{/t}",
 		convertQuote: "{t escape=javascript}Quote{/t}",

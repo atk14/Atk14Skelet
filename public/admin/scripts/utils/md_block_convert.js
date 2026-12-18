@@ -27,6 +27,11 @@
  *   // [ { target: "paragraph", current: true }, { target: "heading", level: 1, raw: "# Text" },
  *   //   { target: "list", ordered: false, raw: "- Text" }, { target: "heading", level: 2, disabled: "oneLine" }, ... ]
  *
+ * Wrapping a block into a container (a [div]): canWrap(), wrap(); any block but a Custom CSS block (<style>,
+ * it's the page's, not the block's) and link definitions (they belong to the whole text).
+ *
+ *   UTILS.MDBlockConvert.wrap( block, "div" ); // "[div]\n## Title\n[/div]"
+ *
  * Dependencies: md_block_tokenizer.js (checking the results)
  */
 ( function( root ) {
@@ -233,6 +238,33 @@
           ( target.target !== "list" || !!b.ordered === !!target.ordered );
       }
       return ok ? { raw: raw } : { disabled: "invalid" };
+    },
+
+    /**
+     * True when the block can be wrapped into the container (a block shortcode with blocks as its content)
+     * @param {Object} block
+     * @param {String} name - e.g. "div"
+     * @param {Object} options - the tokenizer's options
+     * @returns {Boolean}
+     */
+    canWrap( block, name, options ) {
+      options = options || {};
+      let shortcodes = options.blockShortcodes || MDBlockTokenizer.defaultBlockShortcodes;
+      let containers = options.containers || MDBlockTokenizer.defaultContainers;
+      if ( !block || shortcodes.indexOf( name ) < 0 || !( containers[ name ] && containers[ name ].content ) ) {
+        return false;
+      }
+      return !( block.type === "html" && block.tag === "style" ) && block.type !== "definitions";
+    },
+
+    /**
+     * The block wrapped into the container
+     * @param {Object} block
+     * @param {String} name - e.g. "div"
+     * @returns {String}
+     */
+    wrap( block, name ) {
+      return "[" + name + "]\n" + MDBlockTokenizer.blockRaw( block ) + "\n[/" + name + "]";
     },
 
     // The targets offered, in this order
