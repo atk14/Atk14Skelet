@@ -174,6 +174,7 @@ window.UTILS.CollapseDesigner = class {
   attachToolbarButtons() {
     window.UTILS.MDEditorInserts.register( {
       name: "collapsedesigner",
+      block: "collapse",
       text: "<span class=\"fa-solid fa-square-caret-down\" aria-hidden=\"true\"></span> Collapse",
       title: "Collapse",
       modal: "#collapsedesigner_modal",

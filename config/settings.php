@@ -65,11 +65,30 @@ definedef("ARTICLE_BODY_MAX_WIDTH",825);
 //     "cream" => "#f5ecd7",
 //     "brand-light" => ["value" => "#fde8ea", "background" => "bg-brand-light", "text" => false],
 //   ],
+// blocks: the blocks the editor offers (the "+" menu, Insert of the toolbar, its H1–H3 and list buttons, changing
+//   a block's type, "Wrap in [div]"); false = not offered, a missing block is offered, a paragraph always.
+//   Only offering is affected: existing blocks stay editable and the Markdown source can still contain anything.
 definedef("MD_BLOCK_EDITOR_CONFIG",[
 	"breakpoints" => ["sm" => 576, "md" => 768, "lg" => 992, "xl" => 1200],
 	"full_width" => ["enabled" => false, "class" => "fullwidth"],
 	"background_color" => null,
 	"colors" => [],
+	"blocks" => [
+		"heading" => true,
+		"list" => true,
+		"quote" => true,
+		"table" => true,
+		"code" => true,
+		"hr" => true,
+		"div" => true,
+		"row" => true, // [row] with columns, the layout designer
+		"tabs" => true,
+		"collapse" => true,
+		"linklist" => true,
+		"iobject" => true, // pictures, galleries, videos... ([#123 ...])
+		"spacer" => true,
+		"custom_css" => true, // a <style> block
+	],
 ]);
 
 definedef("SIGN_UP_FOR_NEWSLETTER_ENABLED",true);

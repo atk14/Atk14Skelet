@@ -142,6 +142,7 @@ window.UTILS.LayoutDesigner = class {
   attachToolbarButtons() {
     window.UTILS.MDEditorInserts.register( {
       name: "layout_designer",
+      block: "row",
       text: "<i class=\"fa-solid fa-table-columns\"></i> Layout",
       title: "Layout",
       modal: "#layout_designer_modal",

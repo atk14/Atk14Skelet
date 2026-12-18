@@ -149,6 +149,7 @@ window.UTILS.LinkListInserter = class {
   attachToolbarButtons() {
     window.UTILS.MDEditorInserts.register( {
       name: "linklistinserter",
+      block: "linklist",
       text: "<span class=\"fas fa-grip\" aria-hidden=\"true\"></span> Link List",
       title: "Link List",
       modal: "#linklistinserter_modal",

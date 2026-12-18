@@ -15,6 +15,8 @@
  *     title: "Tabs",
  *     modal: "#tabdesigner_modal",                  // a <dialog> (or a Bootstrap modal) shown by run(), closing it without saving cancels
  *     inline: false,                                // true: a piece of text (e.g. an icon), not a block
+ *     block: "tabs",                                // the block's name in MD_BLOCK_EDITOR_CONFIG["blocks"]; a block switched off
+ *                                                   // there isn't offered (Insert, "Add block"), existing ones stay editable
  *     shortcode: "tabs",                            // optional, blocks of this shortcode can be edited (or blockType: "iobject")...
  *     parse: raw => model || null,                  // ...when parse() understands them
  *     open: ( { raw, save } ) => { ... save( code ); }, // fills the modal; raw is null when inserting
@@ -52,6 +54,9 @@ window.UTILS.MDEditorInserts = class {
     }
     // the block view marks the blocks the item edits (see MDBlockEditor.markInspectable())
     document.dispatchEvent( new CustomEvent( "mdeditorinserts:register", { detail: item } ) );
+    if ( !window.UTILS.MDEditorInserts.blockAllowed( item.block ) ) {
+      return;
+    }
     window.UTILS.MDEditorToolbarHelper.addToolbarDropdownItem( "insert_dropdown", {
       name: item.name,
       text: item.text,
@@ -61,6 +66,22 @@ window.UTILS.MDEditorInserts = class {
         window.UTILS.MDEditorInserts.insertInto( e.currentTarget.closest( ".md-container" ), item.name );
       },
     } );
+  }
+
+  /**
+   * Whether a block is offered by the editor: MD_BLOCK_EDITOR_CONFIG["blocks"] (window.mdBlockEditorConfig.blocks),
+   * a missing name is allowed, a paragraph always; only offering is affected, existing blocks stay editable
+   * @param {String} name - e.g. "heading", "list", "div", "custom_css"; empty for an item that isn't a block (allowed)
+   * @param {Object} config - optional, window.mdBlockEditorConfig by default
+   * @returns {Boolean}
+   */
+  static blockAllowed( name, config ) {
+    if ( !name || name === "paragraph" ) {
+      return true;
+    }
+    config = config === undefined ? window.mdBlockEditorConfig : config;
+    let blocks = config && config.blocks;
+    return !blocks || Array.isArray( blocks ) || blocks[ name ] !== false;
   }
 
   static items() {

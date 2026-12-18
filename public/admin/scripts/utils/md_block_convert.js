@@ -278,16 +278,20 @@
      * The targets of a block: the block's own type (current), the possible ones (raw) and the impossible ones (disabled)
      * @param {Object} block
      * @param {Object} options - the tokenizer's options
+     * @param {Function} allowed - optional, allowed( type ): types not offered (MD_BLOCK_EDITOR_CONFIG["blocks"]) are left out,
+     *   but for the block's own type (a heading's other levels, the other kind of a list)
      * @returns {Array} [ { target, level, ordered, current, raw, disabled } ]; empty for a block that isn't converted
      */
-    targets( block, options ) {
+    targets( block, options, allowed ) {
       if ( !MDBlockConvert.supports( block ) ) {
         return [];
       }
-      return MDBlockConvert.allTargets().map( target => {
-        let result = MDBlockConvert.convert( block, target, options );
-        return Object.assign( target, result === null ? { current: true } : result );
-      } );
+      return MDBlockConvert.allTargets()
+        .filter( target => !allowed || target.target === block.type || allowed( target.target ) )
+        .map( target => {
+          let result = MDBlockConvert.convert( block, target, options );
+          return Object.assign( target, result === null ? { current: true } : result );
+        } );
     },
   };
 

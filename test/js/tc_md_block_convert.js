@@ -111,6 +111,17 @@ module.exports = {
     assert.equal( t[ 10 ].disabled, "invalid" );
   },
 
+  test_targets_allowed() {
+    var names = targets => targets.map( t => t.target + ( t.level || "" ) + ( t.ordered ? "o" : "" ) );
+    var only = types => type => types.indexOf( type ) >= 0;
+    // types not offered are left out
+    assert.deepEqual( names( MDBlockConvert.targets( block( "Text" ), {}, only( [ "paragraph", "quote" ] ) ) ), [ "paragraph", "quote" ] );
+    // but for the block's own type: a heading's levels, the other kind of a list
+    assert.deepEqual( names( MDBlockConvert.targets( block( "## Title" ), {}, only( [ "paragraph" ] ) ) ),
+      [ "paragraph", "heading1", "heading2", "heading3", "heading4", "heading5", "heading6" ] );
+    assert.deepEqual( names( MDBlockConvert.targets( block( "- a\n- b" ), {}, only( [ "paragraph" ] ) ) ), [ "paragraph", "list", "listo" ] );
+  },
+
   test_results_are_the_target_type() {
     var sources = [ "Text", "Two\nlines", "## Title", "Title\n===", "> Quote", "> A\n>\n> B", "- a\n- b", "1. a\n2. b", "- 3. x\n- # y" ];
     sources.forEach( raw => {

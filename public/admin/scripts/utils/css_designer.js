@@ -264,6 +264,7 @@ window.UTILS.CssDesigner = class {
   attachToolbarButtons() {
     window.UTILS.MDEditorInserts.register( {
       name: "cssdesigner",
+      block: "custom_css",
       text: "<span class=\"fa-solid fa-paintbrush\" aria-hidden=\"true\"></span> " + this.texts.title,
       title: this.texts.title,
       modal: "#cssdesigner_modal",

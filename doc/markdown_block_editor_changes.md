@@ -32,7 +32,7 @@ All new, in `public/admin/scripts/utils/`. The models have no DOM and are tested
 | `md_row_layout.js` | Column widths of `[row]`/`[col]` per breakpoint from Bootstrap classes and back. | editor |
 | `md_tabs_model.js`, `md_collapse_model.js`, `md_css_model.js` | Models of `[tabs]`, `[collapse]` and a Custom CSS block (`<style>`) changed without touching the content. | editor |
 | `md_preview_styles.js` | `<style>` in a preview scoped to the preview (`@scope`), so custom CSS doesn't leak into the admin; the configured background (`applyBackground()`); responsive classes of the rendered content renamed for the container queries of `md_preview_content.scss` (`adaptClasses()`, `pl-md-5` → `pl-cq-md-5`). | editor |
-| `md_editor_inserts.js` | Registry of insertable things/designers: fills the "Insert" dropdown and the "Add block" menu, finds the editor of a block. | editor |
+| `md_editor_inserts.js` | Registry of insertable things/designers: fills the "Insert" dropdown and the "Add block" menu (only blocks allowed by `MD_BLOCK_EDITOR_CONFIG["blocks"]`, `blockAllowed()`), finds the editor of a block. | editor |
 | `md_editor_toolbar_helper.js` | Buttons, dropdowns and the "Blocks" view button in bootstrap-markdown-editor's toolbar. | editor |
 | `md_editor_save_buttons.js` | The form's save buttons copied into the fullscreen toolbar, Ctrl+S. | editor |
 | `md_editor_fullscreen.js` | Esc leaves the fullscreen (only when nothing else used the Esc). | editor |
@@ -124,14 +124,14 @@ All new except `layout_designer.js`. Each registers itself in `MDEditorInserts`;
 | File | Change | Belongs to |
 |---|---|---|
 | `gulpfile-admin.js` | The new scripts in `applicationScripts` (order matters); task `generate-fa-icons-admin` (`fa_icons.json` from `@fortawesome/fontawesome-free` metadata) added to the build; `styles-admin` also compiles `md_preview_content.scss`; `scripts-admin` finishes when both bundles are written; Coloris (`@melloware/coloris`, a new devDependency in `package.json`) in `vendorScripts` and `vendorStyles`. | project (integration) |
-| `config/settings.php` | `MD_BLOCK_EDITOR_CONFIG`: the project's configuration of the editor, `breakpoints` of the web's grid (the layout designer's widths per breakpoint, the Custom CSS block's tabs; keep them equal to the web's `$grid-breakpoints`) `full_width` (enabled, class name) and `background_color` (the background of the block view and the preview, an inline style; null = the web's `$body-bg`) and `colors` (the project's own colors for the colors and border panels, by name: a value, or with the web's utility classes). Rendered as `window.mdBlockEditorConfig` by `app/views/admin/shared/layout/_md_block_editor_config.tpl` (**new**). | editor/PHP (setting) |
+| `config/settings.php` | `MD_BLOCK_EDITOR_CONFIG`: the project's configuration of the editor, `breakpoints` of the web's grid (the layout designer's widths per breakpoint, the Custom CSS block's tabs; keep them equal to the web's `$grid-breakpoints`) `full_width` (enabled, class name) and `background_color` (the background of the block view and the preview, an inline style; null = the web's `$body-bg`) and `colors` (the project's own colors for the colors and border panels, by name: a value, or with the web's utility classes) and `blocks` (the blocks the editor offers, `false` = not offered; existing blocks stay editable). Rendered as `window.mdBlockEditorConfig` by `app/views/admin/shared/layout/_md_block_editor_config.tpl` (**new**). | editor/PHP (setting) |
 | `public/admin/images/icon-tabs.svg` | **New.** Icon of the tab designer. | editor |
 
 ## Tests and documentation
 
 | File | Change | Belongs to |
 |---|---|---|
-| `test/js/run.js`, `test/js/tc_*.js` | **New.** Node.js tests (no dependencies) of the tokenizer, shortcodes, row layout, models, class/style editors, typography, colors, spacing, borders, full width, the panels' base, block conversions and wrapping; 115 tests. | editor |
+| `test/js/run.js`, `test/js/tc_*.js` | **New.** Node.js tests (no dependencies) of the tokenizer, shortcodes, row layout, models, class/style editors, typography, colors, spacing, borders, full width, the panels' base, block conversions and wrapping; 117 tests. | editor |
 | `test/js/check_tokenizer_roundtrip.js` | **New.** Checks that real texts survive `tokenize()` + `join()`. | editor |
 | `test/js/export_markdown_sources` | **New.** Exports page/article texts from the database for the check above. | project |
 | `test/controllers/api/tc_markdown.php`, `test/fields/tc_markdown_field.php`, `test/helpers/tc_drink_shortcode_{spacer,tabs,row,linklist}.php` | **New.** Tests of the PHP side. | editor/PHP (need a project's environment) |

@@ -87,6 +87,7 @@ window.UTILS.IobjectInserter = class {
   attachToolbarButtons() {
     window.UTILS.MDEditorInserts.register( {
       name: "iobjectinserter",
+      block: "iobject",
       text: "<span class=\"fa-solid fa-photo-film\" aria-hidden=\"true\"></span> Objects",
       title: "Objects",
       modal: "#iobjectinserter_modal",

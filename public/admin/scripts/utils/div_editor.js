@@ -57,6 +57,7 @@ window.UTILS.DivEditor = class {
   attachToolbarButtons() {
     window.UTILS.MDEditorInserts.register( {
       name: "diveditor",
+      block: "div",
       text: "<span class=\"fa-regular fa-square\" aria-hidden=\"true\"></span> Div",
       title: "Div",
       modal: "#diveditor_modal",

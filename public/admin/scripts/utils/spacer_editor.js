@@ -68,6 +68,7 @@ window.UTILS.SpacerEditor = class {
   attachToolbarButtons() {
     window.UTILS.MDEditorInserts.register( {
       name: "spacereditor",
+      block: "spacer",
       text: "<span class=\"fa-solid fa-arrows-up-down\" aria-hidden=\"true\"></span> " + ( this.texts ? this.texts.title : "Spacer" ),
       title: this.texts ? this.texts.title : "Spacer",
       modal: "#spacereditor_modal",

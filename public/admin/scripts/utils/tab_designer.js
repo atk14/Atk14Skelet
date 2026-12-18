@@ -65,6 +65,7 @@ window.UTILS.TabDesigner = class {
   attachToolbarButtons() {
     window.UTILS.MDEditorInserts.register( {
       name: "tabdesigner",
+      block: "tabs",
       text: "<img src=\"/public/admin/dist/images/icon-tabs.svg\" width=\"15\" height=\"15\" alt=\"\" class=\"dropdown-item__icon\"> Tabs",
       title: "Tabs",
       modal: "#tabdesigner_modal",

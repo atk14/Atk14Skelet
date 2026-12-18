@@ -92,6 +92,7 @@ window.UTILS.MDBlockEditor = class {
       if ( !container.querySelector( "[data-btnname='blocks']" ) || container.mdBlockEditor ) {
         return;
       }
+      window.UTILS.MDBlockEditor.hideFormatButtons( container );
       let editButton = container.querySelector( ".md-toolbar .btn-edit" );
       editButton.innerHTML = "<span class=\"fa-solid fa-code\"></span> ";
       editButton.appendChild( document.createTextNode( texts.btnCode ) );
@@ -425,6 +426,36 @@ window.UTILS.MDBlockEditor = class {
         el.classList.toggle( "disabled", !enabled );
         el.disabled = !enabled;
       }
+    } );
+  }
+
+  /**
+   * Whether a block is offered (MD_BLOCK_EDITOR_CONFIG["blocks"], see MDEditorInserts.blockAllowed())
+   * @param {String} name - a block type ("heading", "list", "table"...) or a designer's block ("div", "row"...)
+   * @returns {Boolean}
+   */
+  blockAllowed( name ) {
+    return window.UTILS.MDEditorInserts.blockAllowed( name );
+  }
+
+  /**
+   * Hides the toolbar's buttons writing blocks that aren't offered (H1–H3 for headings, lists), in both views;
+   * a group left without buttons is hidden too
+   * @param {Element} container - .md-container
+   */
+  static hideFormatButtons( container ) {
+    let blocks = { h1: "heading", h2: "heading", h3: "heading", ul: "list", ol: "list" };
+    Object.keys( blocks ).forEach( btn => {
+      if ( window.UTILS.MDEditorInserts.blockAllowed( blocks[ btn ] ) ) {
+        return;
+      }
+      [ ...container.querySelectorAll( ".md-toolbar [data-btn='" + btn + "']" ) ].forEach( el => {
+        el.hidden = true;
+        let group = el.closest( ".btn-group" );
+        if ( group && ![ ...group.children ].some( child => !child.hidden ) ) {
+          group.hidden = true;
+        }
+      } );
     } );
   }
 
@@ -2429,13 +2460,13 @@ window.UTILS.MDBlockEditor = class {
       } );
       items.push( { divider: true } );
     }
-    window.UTILS.MDBlockEditor.newBlockTemplates.forEach( item => {
+    window.UTILS.MDBlockEditor.newBlockTemplates.filter( item => this.blockAllowed( item.type ) ).forEach( item => {
       items.push( {
         label: this.texts.types[ item.type ] || item.type,
         onClick: () => this.addBlock( list, index, item.template ),
       } );
     } );
-    let inserters = window.UTILS.MDEditorInserts.items().filter( item => !item.inline );
+    let inserters = window.UTILS.MDEditorInserts.items().filter( item => !item.inline && this.blockAllowed( item.block ) );
     if ( inserters.length ) {
       items.push( { divider: true } );
     }
@@ -2481,7 +2512,7 @@ window.UTILS.MDBlockEditor = class {
       icon: "fa-right-left",
       label: this.texts.convertTo + "…",
       onClick: () => {
-        let targets = MDBlockConvert.targets( r.block, this.tokenizerOptions );
+        let targets = MDBlockConvert.targets( r.block, this.tokenizerOptions, type => this.blockAllowed( type ) );
         this.showMenu( button, targets.map( target => ( {
           html: this.convertLabelHtml( target ),
           title: target.disabled ? this.convertReason( target.disabled ) : "",
@@ -2500,7 +2531,7 @@ window.UTILS.MDBlockEditor = class {
   wrapMenuItem( path ) {
     let r = this.resolve( path );
     let MDBlockConvert = window.UTILS.MDBlockConvert;
-    if ( !MDBlockConvert || !r || this.editing || !MDBlockConvert.canWrap( r.block, "div", this.tokenizerOptions ) ) {
+    if ( !MDBlockConvert || !r || this.editing || !this.blockAllowed( "div" ) || !MDBlockConvert.canWrap( r.block, "div", this.tokenizerOptions ) ) {
       return [];
     }
     return [ { icon: "fa-object-group", label: this.texts.wrapInDiv, onClick: () => this.wrapBlock( path, "div" ) } ];
@@ -2589,7 +2620,7 @@ window.UTILS.MDBlockEditor = class {
    * @param {Object} block
    */
   typeInspector( container, path, block ) {
-    let targets = window.UTILS.MDBlockConvert.targets( block, this.tokenizerOptions );
+    let targets = window.UTILS.MDBlockConvert.targets( block, this.tokenizerOptions, type => this.blockAllowed( type ) );
     let fields = document.createElement( "div" );
     fields.className = "md-inspector__fields md-inspector__types";
     let label = document.createElement( "div" );
@@ -2597,7 +2628,8 @@ window.UTILS.MDBlockEditor = class {
     label.id = "md_inspector_type_" + ( ++window.UTILS.MDBlockEditor.inspectorCount );
     label.textContent = this.texts.blockType;
     fields.appendChild( label );
-    let rows = [ targets.filter( t => t.target === "paragraph" || t.target === "heading" ), targets.filter( t => t.target !== "paragraph" && t.target !== "heading" ) ];
+    let rows = [ targets.filter( t => t.target === "paragraph" || t.target === "heading" ), targets.filter( t => t.target !== "paragraph" && t.target !== "heading" ) ]
+      .filter( row => row.length );
     rows.forEach( ( row, rowIndex ) => {
       let group = document.createElement( "div" );
       group.className = "btn-group btn-group-sm md-inspector__type-group" + ( rowIndex ? " mt-1" : "" );
