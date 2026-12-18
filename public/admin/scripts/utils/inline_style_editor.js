@@ -130,6 +130,24 @@
     }
 
     /**
+     * Whether an input event in a property means a name picked from the suggestions: Chrome fires a plain Event
+     * (no inputType), Firefox "insertReplacementText"; the value must be one of the offered names
+     * @param {Event} e
+     * @returns {Boolean}
+     */
+    static pickedFromList( e ) {
+      let input = e.target;
+      if ( !input.classList || !input.classList.contains( "js--property" ) ) {
+        return false;
+      }
+      if ( e.inputType && e.inputType !== "insertReplacementText" ) {
+        return false;
+      }
+      let list = input.list;
+      return !!list && [ ...list.options ].some( option => option.value === input.value );
+    }
+
+    /**
      * @param {Element} container - the editor is rendered into it
      * @param {Object} options - { value, onChange }
      */
@@ -155,8 +173,12 @@
         this.addRow( { property: "", value: "" } ).querySelector( ".js--property" ).focus();
       } );
       this.list.addEventListener( "input", e => {
-        this.markValidity( e.target.closest( ".inline-style-editor__row" ) );
+        let row = e.target.closest( ".inline-style-editor__row" );
+        this.markValidity( row );
         this.changed();
+        if ( row && InlineStyleEditor.pickedFromList( e ) ) {
+          row.querySelector( ".js--value" ).focus();
+        }
       } );
       this.list.addEventListener( "click", e => {
         let remove = e.target.closest( ".js--remove" );

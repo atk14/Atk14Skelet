@@ -3,6 +3,18 @@ var InlineStyleEditor = require( "../../public/admin/scripts/utils/inline_style_
 
 module.exports = {
 
+  test_picked_from_list() {
+    let list = { options: [ { value: "color" }, { value: "margin-top" } ] };
+    let property = value => ( { classList: { contains: c => c === "js--property" }, list: list, value: value } );
+    let picked = ( target, inputType ) => InlineStyleEditor.pickedFromList( { target: target, inputType: inputType } );
+    assert.equal( picked( property( "color" ) ), true ); // Chrome: a plain Event
+    assert.equal( picked( property( "margin-top" ), "insertReplacementText" ), true ); // Firefox
+    assert.equal( picked( property( "color" ), "insertText" ), false ); // typed
+    assert.equal( picked( property( "colo" ) ), false ); // not an offered name
+    assert.equal( picked( { classList: { contains: () => false }, list: list, value: "color" } ), false ); // a value field
+    assert.equal( picked( { classList: { contains: c => c === "js--property" }, list: null, value: "color" } ), false );
+  },
+
   test_parse() {
     assert.deepEqual( InlineStyleEditor.parse( "" ), [] );
     assert.deepEqual( InlineStyleEditor.parse( null ), [] );
