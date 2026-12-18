@@ -52,6 +52,7 @@ var applicationScripts = [
 	"public/admin/scripts/utils/md_editor_inserts.js",
 	"public/admin/scripts/utils/md_shortcodes.js",
 	"public/admin/scripts/utils/md_block_tokenizer.js",
+	"public/admin/scripts/utils/md_block_convert.js",
 	"public/admin/scripts/utils/md_row_layout.js",
 	"public/admin/scripts/utils/md_tabs_model.js",
 	"public/admin/scripts/utils/md_collapse_model.js",

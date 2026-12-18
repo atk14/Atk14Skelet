@@ -278,6 +278,8 @@
   }
 
   .md-blocks__menu-item {
+    display: flex;
+    align-items: center;
     padding: 0.25rem 1rem;
     text-align: left;
     color: $gray-900;
@@ -292,11 +294,24 @@
       background: none;
       cursor: not-allowed;
     }
-    // icons of Cut, Copy, Paste... in a column
-    > .fa-solid {
+    // icons of Cut, Copy, Paste... in a column; "H2" of "Convert to" instead of an icon
+    > .fa-solid,
+    > .md-blocks__menu-icon-text {
+      flex: 0 0 auto;
       width: 1.25em;
       margin-right: 0.5em;
       text-align: center;
+    }
+    > .md-blocks__menu-icon-text {
+      font-size: 0.75em;
+      font-weight: $font-weight-bold;
+      width: 1.667em; // 1.25em of the icons
+    }
+    // the current type in "Convert to"
+    > .fa-check {
+      margin: 0 0 0 auto;
+      padding-left: 1rem;
+      width: auto;
     }
   }
 

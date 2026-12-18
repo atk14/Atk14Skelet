@@ -25,7 +25,8 @@ All new, in `public/admin/scripts/utils/`. The models have no DOM and are tested
 
 | File | Change | Belongs to |
 |---|---|---|
-| `md_block_editor.js` | The block view (`UTILS.MDBlockEditor`): rendering blocks via `transform_batch`, editing in place, block menu, drag & drop (SortableJS), clipboard, undo/redo through Ace, the inspector, selecting the outer block, tabs of nested containers side by side. Hardcoded URLs: `/api/<lang>/markdown/transform_batch/`, `/admin/<lang>/iobjects/edit/` (the "Edit object" link of iobject blocks). | editor |
+| `md_block_editor.js` | The block view (`UTILS.MDBlockEditor`): rendering blocks via `transform_batch`, editing in place, block menu, drag & drop (SortableJS), clipboard, undo/redo through Ace, the inspector (incl. the block type of text blocks), selecting the outer block, tabs of nested containers side by side. Hardcoded URLs: `/api/<lang>/markdown/transform_batch/`, `/admin/<lang>/iobjects/edit/` (the "Edit object" link of iobject blocks). | editor |
+| `md_block_convert.js` | **New.** Converting text blocks (paragraph, heading H1–H6, quote, bulleted/numbered list, code block) to another type without losing anything; used by "Block type" in the inspector and "Convert to…" of the block's menu. | editor |
 | `md_block_tokenizer.js` | Splits a source into blocks (incl. the tree of container shortcodes) and joins them back losslessly; heading levels and attributes. | editor |
 | `md_shortcodes.js` | Finds shortcode tags, pairs them, parses params like DrInk Markdown, builds opening tags. | editor |
 | `md_row_layout.js` | Column widths of `[row]`/`[col]` per breakpoint from Bootstrap classes and back. | editor |
@@ -130,7 +131,7 @@ All new except `layout_designer.js`. Each registers itself in `MDEditorInserts`;
 
 | File | Change | Belongs to |
 |---|---|---|
-| `test/js/run.js`, `test/js/tc_*.js` | **New.** Node.js tests (no dependencies) of the tokenizer, shortcodes, row layout, models, class/style editors, typography, colors, spacing, borders, full width, the panels' base; 106 tests. | editor |
+| `test/js/run.js`, `test/js/tc_*.js` | **New.** Node.js tests (no dependencies) of the tokenizer, shortcodes, row layout, models, class/style editors, typography, colors, spacing, borders, full width, the panels' base, block conversions; 114 tests. | editor |
 | `test/js/check_tokenizer_roundtrip.js` | **New.** Checks that real texts survive `tokenize()` + `join()`. | editor |
 | `test/js/export_markdown_sources` | **New.** Exports page/article texts from the database for the check above. | project |
 | `test/controllers/api/tc_markdown.php`, `test/fields/tc_markdown_field.php`, `test/helpers/tc_drink_shortcode_{spacer,tabs,row,linklist}.php` | **New.** Tests of the PHP side. | editor/PHP (need a project's environment) |

@@ -145,13 +145,24 @@ window.UTILS.MDBlockEditor = class {
       error: "The preview could not be loaded",
       retry: "Try again",
       unclosed: "The shortcode is not closed",
-      headingLevel: "Level",
       headingClass: "CSS class",
       headingId: "Anchor (id)",
       headingIdHint: "A link to the heading: #anchor",
       inspectorEmpty: "Select a block to see it here",
       inspectorEditedInDialog: "Its settings are edited in a dialog.",
       inspectorEditedAsText: "It is edited as Markdown text: double-click it, press Enter, or click it once more.",
+      blockType: "Block type",
+      convertTo: "Convert to",
+      convertParagraph: "Paragraph",
+      convertHeading: "Heading %s",
+      convertQuote: "Quote",
+      convertBulletList: "Bulleted list",
+      convertOrderedList: "Numbered list",
+      convertCode: "Code block",
+      convertOneLine: "A heading is one line: the block has more lines, paragraphs or items",
+      convertAttributes: "The heading's anchor (id) and classes would be lost; remove them first",
+      convertComplex: "It contains other blocks (nested lists, headings…) that can't be converted",
+      convertInvalid: "This block can't be converted to it",
       types: {},
       childNames: {},
     }, window.mdBlockEditorTexts );
@@ -1962,8 +1973,13 @@ window.UTILS.MDBlockEditor = class {
     inspector.appendChild( title );
 
     if ( part === null && r.block.type === "heading" ) {
-      this.headingInspector( inspector, selected, raw, r.block.level );
+      this.headingInspector( inspector, selected, raw, r.block );
       return;
+    }
+
+    // the type of a text block (paragraph, quote, list)
+    if ( part === null && window.UTILS.MDBlockConvert && window.UTILS.MDBlockConvert.supports( r.block ) ) {
+      this.typeInspector( inspector, selected, r.block );
     }
 
     let inserter = window.UTILS.MDEditorInserts.editorFor( r.block );
@@ -2045,53 +2061,23 @@ window.UTILS.MDBlockEditor = class {
   }
 
   /**
-   * A heading in the inspector: its level (H1 to H6 buttons), CSS classes and id (special attributes
-   * of PHP Markdown Extra: "## Title {#anchor .lead}"); its text is edited in the block
+   * A heading in the inspector: its type and level (typeInspector(): H1 to H6, or another type), CSS classes and id
+   * (special attributes of PHP Markdown Extra: "## Title {#anchor .lead}"); its text is edited in the block
    * @param {Element} inspector
    * @param {String} path
    * @param {String} raw
-   * @param {Number} level
+   * @param {Object} block
    */
-  headingInspector( inspector, path, raw, level ) {
+  headingInspector( inspector, path, raw, block ) {
+    this.typeInspector( inspector, path, block );
     let fields = document.createElement( "div" );
     fields.className = "md-inspector__fields";
-    let label = document.createElement( "div" );
-    label.className = "form-label";
-    label.id = "md_inspector_heading_" + ( ++window.UTILS.MDBlockEditor.inspectorCount );
-    label.textContent = this.texts.headingLevel;
-    let group = document.createElement( "div" );
-    group.className = "btn-group btn-group-sm md-inspector__heading-levels";
-    group.setAttribute( "role", "group" );
-    group.setAttribute( "aria-labelledby", label.id );
-    for ( let i = 1; i <= 6; i++ ) {
-      let btn = document.createElement( "button" );
-      btn.type = "button";
-      btn.className = "btn " + ( i === level ? "btn-primary" : "btn-outline-secondary" );
-      btn.textContent = "H" + i;
-      btn.setAttribute( "aria-pressed", i === level ? "true" : "false" );
-      btn.addEventListener( "click", () => {
-        if ( i !== level ) {
-          // a pending change of the attributes first, the level is changed in the current source
-          this.flushInspector();
-          let current = this.inspectorState && this.inspectorState.path === path ? this.inspectorState.raw : raw;
-          this.inspectorChange( path, current, window.UTILS.MDBlockTokenizer.setHeadingLevel( current, i ), { immediate: true, render: true } );
-          // the focus stays on the button of the level (the inspector is rendered again)
-          let pressed = this.inspector.querySelectorAll( ".md-inspector__heading-levels .btn" )[ i - 1 ];
-          if ( pressed ) {
-            pressed.focus();
-          }
-        }
-      } );
-      group.appendChild( btn );
-    }
-    fields.appendChild( label );
-    fields.appendChild( group );
 
     // classes and id; every change is computed from the source the fields were filled from
     let attrs = window.UTILS.MDBlockTokenizer.headingAttrs( raw );
-    let id = label.id;
+    let id = "md_inspector_heading_" + ( ++window.UTILS.MDBlockEditor.inspectorCount );
     let classLabel = document.createElement( "div" );
-    classLabel.className = "form-label mt-3";
+    classLabel.className = "form-label mt-2";
     classLabel.id = id + "_class";
     classLabel.textContent = this.texts.headingClass;
     let classGroup = document.createElement( "div" );
@@ -2471,9 +2457,157 @@ window.UTILS.MDBlockEditor = class {
     this.showMenu( button, [
       { icon: "fa-scissors", label: this.texts.cut, title: "Ctrl+X", onClick: () => this.cutBlock( path ) },
       { icon: "fa-copy", label: this.texts.copy, title: "Ctrl+C", onClick: () => this.copyBlock( path ) },
+    ].concat( this.convertMenuItem( button, path ) ).concat( [
       { divider: true },
       { icon: "fa-code", label: this.texts.showSource, title: this.texts.showSourceTitle, onClick: () => this.showSource( path ) },
-    ] );
+    ] ) );
+  }
+
+  /**
+   * "Convert to" of the block's menu: opens a menu of the types the block can be converted to (md_block_convert.js);
+   * nothing for a block that isn't converted
+   * @param {Element} button
+   * @param {String} path
+   * @returns {Array}
+   */
+  convertMenuItem( button, path ) {
+    let r = this.resolve( path );
+    let MDBlockConvert = window.UTILS.MDBlockConvert;
+    if ( !MDBlockConvert || !r || !MDBlockConvert.supports( r.block ) || this.editing ) {
+      return [];
+    }
+    return [ {
+      icon: "fa-right-left",
+      label: this.texts.convertTo + "…",
+      onClick: () => {
+        let targets = MDBlockConvert.targets( r.block, this.tokenizerOptions );
+        this.showMenu( button, targets.map( target => ( {
+          html: this.convertLabelHtml( target ),
+          title: target.disabled ? this.convertReason( target.disabled ) : "",
+          disabled: !target.raw,
+          onClick: () => this.convertBlock( path, target ),
+        } ) ) );
+      },
+    } ];
+  }
+
+  // The name of a target type of a conversion; { icon, text }
+  convertLabel( target ) {
+    let t = this.texts;
+    switch ( target.target ) {
+      case "heading": return { icon: null, short: "H" + target.level, text: t.convertHeading.replace( "%s", target.level ) };
+      case "quote": return { icon: "fa-quote-left", text: t.convertQuote };
+      case "list": return target.ordered ? { icon: "fa-list-ol", text: t.convertOrderedList } : { icon: "fa-list-ul", text: t.convertBulletList };
+      case "code": return { icon: "fa-code", text: t.convertCode };
+      default: return { icon: "fa-paragraph", text: t.convertParagraph };
+    }
+  }
+
+  convertLabelHtml( target ) {
+    let label = this.convertLabel( target );
+    let escape = s => String( s ).replace( /[&<>"]/g, c => ( { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[ c ] ) );
+    let icon = label.icon ? "<span class=\"fa-solid " + label.icon + "\"></span>" : "<span class=\"md-blocks__menu-icon-text\">" + label.short + "</span>";
+    let check = target.current ? " <span class=\"fa-solid fa-check ml-auto\" aria-hidden=\"true\"></span>" : "";
+    return icon + "<span>" + escape( label.text ) + "</span>" + check;
+  }
+
+  // Why a conversion isn't possible (md_block_convert.js: oneLine, attributes, complex, invalid)
+  convertReason( reason ) {
+    let key = "convert" + reason.charAt( 0 ).toUpperCase() + reason.slice( 1 );
+    return this.texts[ key ] || this.texts.convertInvalid;
+  }
+
+  /**
+   * Converts the block to the target type (see md_block_convert.js); one step of the undo history.
+   * The block edited as text is converted in its textarea; a conversion to more blocks (paragraphs) keeps
+   * the first one selected.
+   * @param {String} path
+   * @param {Object} target - { target, level, ordered }
+   * @returns {Boolean} converted
+   */
+  convertBlock( path, target ) {
+    this.flushInspector();
+    let editing = this.editing && this.inspectorState && this.inspectorState.editing === this.editing && this.inspectorState.path === path;
+    let raw, block;
+    if ( editing ) {
+      let edited = this.editedBlock( this.editing );
+      raw = edited && edited.raw;
+      block = edited && edited.block;
+    } else if ( !this.editing ) {
+      let r = this.resolve( path );
+      raw = r && window.UTILS.MDBlockTokenizer.blockRaw( r.block );
+      block = r && r.block;
+    }
+    if ( !block ) {
+      return false;
+    }
+    let result = window.UTILS.MDBlockConvert.convert( block, target, this.tokenizerOptions );
+    if ( !result || !result.raw ) {
+      return false;
+    }
+    if ( editing ) {
+      this.inspectorChange( path, raw, result.raw, { immediate: true, render: true } );
+    } else {
+      this.replaceBlock( path, result.raw );
+    }
+    return true;
+  }
+
+  /**
+   * The type of a text block in the inspector (paragraph, heading 1-6, quote, lists, code), see convertBlock()
+   * @param {Element} container
+   * @param {String} path
+   * @param {Object} block
+   */
+  typeInspector( container, path, block ) {
+    let targets = window.UTILS.MDBlockConvert.targets( block, this.tokenizerOptions );
+    let fields = document.createElement( "div" );
+    fields.className = "md-inspector__fields md-inspector__types";
+    let label = document.createElement( "div" );
+    label.className = "form-label";
+    label.id = "md_inspector_type_" + ( ++window.UTILS.MDBlockEditor.inspectorCount );
+    label.textContent = this.texts.blockType;
+    fields.appendChild( label );
+    let rows = [ targets.filter( t => t.target === "paragraph" || t.target === "heading" ), targets.filter( t => t.target !== "paragraph" && t.target !== "heading" ) ];
+    rows.forEach( ( row, rowIndex ) => {
+      let group = document.createElement( "div" );
+      group.className = "btn-group btn-group-sm md-inspector__type-group" + ( rowIndex ? " mt-1" : "" );
+      group.setAttribute( "role", "group" );
+      group.setAttribute( "aria-labelledby", label.id );
+      row.forEach( target => {
+        let name = this.convertLabel( target );
+        let btn = document.createElement( "button" );
+        btn.type = "button";
+        btn.className = "btn " + ( target.current ? "btn-primary" : "btn-outline-secondary" );
+        btn.dataset.target = target.target + ( target.level || "" ) + ( target.ordered ? "-ordered" : "" );
+        if ( name.icon ) {
+          btn.innerHTML = "<span class=\"fa-solid " + name.icon + "\" aria-hidden=\"true\"></span>";
+        } else {
+          btn.textContent = name.short;
+        }
+        btn.title = name.text + ( target.disabled ? " – " + this.convertReason( target.disabled ) : "" );
+        btn.setAttribute( "aria-label", name.text );
+        btn.setAttribute( "aria-pressed", target.current ? "true" : "false" );
+        // a disabled button can't show its title in every browser: aria-disabled, the click does nothing
+        if ( target.disabled ) {
+          btn.setAttribute( "aria-disabled", "true" );
+          btn.classList.add( "disabled" );
+        }
+        btn.addEventListener( "click", () => {
+          if ( target.current || target.disabled || !this.convertBlock( path, target ) ) {
+            return;
+          }
+          // the focus stays on the button of the type (the inspector is rendered again)
+          let pressed = this.inspector && this.inspector.querySelector( ".md-inspector__types [data-target='" + btn.dataset.target + "']" );
+          if ( pressed ) {
+            pressed.focus();
+          }
+        } );
+        group.appendChild( btn );
+      } );
+      fields.appendChild( group );
+    } );
+    container.appendChild( fields );
   }
 
   /**
