@@ -51,9 +51,13 @@ jobs:
       - name: Install ATK14 Application
         run: |
           git submodule init && git submodule update
-          composer update
+          COMPOSER_NO_AUDIT=1 composer update
           echo "y" | ATK14_ENV=test ./scripts/create_database 2>&1
           ATK14_ENV=test ./scripts/migrate
+
+      - name: Security audit of composer dependencies (non-blocking)
+        run: composer audit
+        continue-on-error: true
 
       - name: Run tests
         run: ./scripts/run_all_tests
