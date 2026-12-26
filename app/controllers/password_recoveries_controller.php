@@ -21,11 +21,11 @@ class PasswordRecoveriesController extends ApplicationController{
 				$this->form->set_error("login",_("Password recovery can not be initiated for this user. Email address is not set."));
 				return;
 			}
-			// To prevent password recovery for User#1, uncomment the following check
-			//if($user->getId()==1){
-			//	$this->form->set_error(_("To reset admins password use console like ATK14 ninja: $ ./scripts/migrate -f 0002_reset_admins_password_migration.php"));
-			//	return;
-			//}
+
+			if(!$user->isPasswordRecoveryAllowed()){
+				$this->form->set_error(_("Password reset for this user is disabled"));
+				return;
+			}
 
 			$password_recovery = PasswordRecovery::CreateNewRecord(array(
 				"user_id" => $user,
@@ -51,8 +51,14 @@ class PasswordRecoveriesController extends ApplicationController{
 			return;
 		}
 
+		$user = $password_recovery->getUser();
+
+		if(!$user->isPasswordRecoveryAllowed()){
+			$this->_execute_action("invalid_url");
+			return;
+		}
+
 		if($this->request->post() && ($d = $this->form->validate($this->params))){
-			$user = $password_recovery->getUser();
 			$user->s(array(
 				"password" => $d["password"],
 				"password_changed_at" => now(),

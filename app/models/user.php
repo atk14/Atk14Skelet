@@ -80,6 +80,10 @@ class User extends ApplicationModel{
 
 	function isSuperAdmin(){ return $this->getId()==self::ID_SUPERADMIN; }
 
+	function isPasswordRecoveryAllowed(){
+		return !$this->isSuperAdmin();
+	}
+
 	function toString(){ return (string)$this->getName(); }
 
 	function isActive(){ return !$this->isDeleted() && $this->g("active"); }

@@ -153,6 +153,14 @@ class TcUser extends TcBase{
 		$this->assertNull($rambo);
 	}
 
+	function test_isPasswordRecoveryAllowed(){
+		$admin = User::GetInstanceById(User::ID_SUPERADMIN);
+		$this->assertFalse($admin->isPasswordRecoveryAllowed());
+
+		$rambo = $this->users["rambo"];
+		$this->assertTrue($rambo->isPasswordRecoveryAllowed());
+	}
+
 	function test_toHumanReadableString(){
 		$this->assertEquals("rambo (John Rambo)",$this->users["rambo"]->toHumanReadableString());
 		$this->assertEquals("no.name (no.name)",$this->users["user_with_no_name"]->toHumanReadableString());
