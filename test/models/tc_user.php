@@ -153,12 +153,35 @@ class TcUser extends TcBase{
 		$this->assertNull($rambo);
 	}
 
+	function test_hasPassword(){
+		$rambo = $this->users["rambo"];
+		$this->assertTrue($rambo->hasPassword());
+
+		$rambo->s("password",null);
+		$this->assertFalse($rambo->hasPassword());
+
+		$rambo->s("password","");
+		$this->assertFalse($rambo->hasPassword());
+
+		// a value which is not a valid blowfish hash, e.g. the admin's placeholder password (see db/migrations/0001_users.sql)
+		// bypassing User::setValues() transparent hashing on purpose, to store the raw value
+		$this->dbmole->doQuery("UPDATE users SET password=:password WHERE id=:id",array(
+			":password" => "!to_be_replaced_by_a_hashed_password!",
+			":id" => $rambo->getId(),
+		));
+		$rambo = User::GetInstanceById($rambo->getId());
+		$this->assertFalse($rambo->hasPassword());
+	}
+
 	function test_isPasswordRecoveryAllowed(){
 		$admin = User::GetInstanceById(User::ID_SUPERADMIN);
 		$this->assertFalse($admin->isPasswordRecoveryAllowed());
 
 		$rambo = $this->users["rambo"];
 		$this->assertTrue($rambo->isPasswordRecoveryAllowed());
+
+		$rambo->s("active",false);
+		$this->assertFalse($rambo->isPasswordRecoveryAllowed());
 	}
 
 	function test_toHumanReadableString(){

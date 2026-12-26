@@ -81,12 +81,18 @@ class User extends ApplicationModel{
 	function isSuperAdmin(){ return $this->getId()==self::ID_SUPERADMIN; }
 
 	function isPasswordRecoveryAllowed(){
-		return !$this->isSuperAdmin();
+		return
+			$this->isActive() &&
+			!$this->isSuperAdmin();
 	}
 
 	function toString(){ return (string)$this->getName(); }
 
 	function isActive(){ return !$this->isDeleted() && $this->g("active"); }
+
+	function hasPassword(){
+		return MyBlowfish::IsHash($this->getPassword());
+	}
 
 	function isDeletable(){ return !in_array($this->getId(),array(self::ID_SUPERADMIN)); }
 
