@@ -64,6 +64,30 @@ class TcPasswordRecoveries extends TcBase{
 		$this->assertEquals($rambo->getEmail(),$password_recovery->getEmail());
 	}
 
+	function test_create_new_throttling_after_repeated_failed_attempts(){
+		$client = $this->client;
+
+		// MAX_INVALID_LOGIN_ATTEMPTS (default 5) failed attempts are let through normally
+		for($i = 0; $i < 5; $i++){
+			$ctrl = $client->post("password_recoveries/create_new",array(
+				"login" => "nonexistent.user.$i", // a different, unknown login each time
+			));
+			$this->assertEquals(200,$client->getStatusCode());
+			$this->assertTrue($ctrl->form->has_errors());
+			$this->assertStringContains("There is no such user",$client->getContent());
+		}
+
+		// the next attempt gets throttled, even for a valid, allowed user
+		$rambo = $this->users["rambo"];
+		$ctrl = $client->post("password_recoveries/create_new",array(
+			"login" => $rambo->getLogin(),
+		));
+		$this->assertEquals(200,$client->getStatusCode());
+		$this->assertTrue($ctrl->form->has_errors());
+		$this->assertStringContains("Delay the form submission",$client->getContent());
+		$this->assertEquals(0,count(PasswordRecovery::FindAll()));
+	}
+
 	function test_recovery_with_invalid_token(){
 		$client = $this->client;
 
