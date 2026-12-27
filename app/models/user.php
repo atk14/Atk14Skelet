@@ -83,6 +83,7 @@ class User extends ApplicationModel{
 	function isPasswordRecoveryAllowed(){
 		return
 			$this->isActive() &&
+			strlen((string)$this->getEmail())>0 &&
 			!$this->isSuperAdmin();
 	}
 

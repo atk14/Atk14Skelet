@@ -20,23 +20,24 @@ class TcPasswordRecoveries extends TcBase{
 		$this->assertStringContains("There is no such user",$client->getContent());
 		$this->assertEquals(0,count(PasswordRecovery::FindAll()));
 
-		// a deactivated user
+		// a deactivated user - isPasswordRecoveryAllowed() folds this in, so only the generic
+		// message is shown (avoids leaking account state to an unauthenticated requester)
 		$ctrl = $client->post("password_recoveries/create_new",array(
 			"login" => "inactive.user",
 		));
 		$this->assertEquals(200,$client->getStatusCode());
 		$this->assertTrue($ctrl->form->has_errors());
-		$this->assertStringContains("deactivated",$client->getContent());
+		$this->assertStringContains("Password reset for this user is disabled",$client->getContent());
 		$this->assertEquals(0,count(PasswordRecovery::FindAll()));
 
-		// a user without an email address
+		// a user without an email address - same generic message, for the same reason
 		$no_email_user = User::CreateNewRecord(array("login" => "no.email.user","password" => "secret"));
 		$ctrl = $client->post("password_recoveries/create_new",array(
 			"login" => "no.email.user",
 		));
 		$this->assertEquals(200,$client->getStatusCode());
 		$this->assertTrue($ctrl->form->has_errors());
-		$this->assertStringContains("Email address is not set",$client->getContent());
+		$this->assertStringContains("Password reset for this user is disabled",$client->getContent());
 		$this->assertEquals(0,count(PasswordRecovery::FindAll()));
 
 		// password recovery is disabled for the superadmin account
