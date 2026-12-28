@@ -20,23 +20,24 @@ class TcPasswordRecoveries extends TcBase{
 		$this->assertStringContains("There is no such user",$client->getContent());
 		$this->assertEquals(0,count(PasswordRecovery::FindAll()));
 
-		// a deactivated user
+		// a deactivated user - isPasswordRecoveryAllowed() folds this in, so only the generic
+		// message is shown (avoids leaking account state to an unauthenticated requester)
 		$ctrl = $client->post("password_recoveries/create_new",array(
 			"login" => "inactive.user",
 		));
 		$this->assertEquals(200,$client->getStatusCode());
 		$this->assertTrue($ctrl->form->has_errors());
-		$this->assertStringContains("deactivated",$client->getContent());
+		$this->assertStringContains("Password reset for this user is disabled",$client->getContent());
 		$this->assertEquals(0,count(PasswordRecovery::FindAll()));
 
-		// a user without an email address
+		// a user without an email address - same generic message, for the same reason
 		$no_email_user = User::CreateNewRecord(array("login" => "no.email.user","password" => "secret"));
 		$ctrl = $client->post("password_recoveries/create_new",array(
 			"login" => "no.email.user",
 		));
 		$this->assertEquals(200,$client->getStatusCode());
 		$this->assertTrue($ctrl->form->has_errors());
-		$this->assertStringContains("Email address is not set",$client->getContent());
+		$this->assertStringContains("Password reset for this user is disabled",$client->getContent());
 		$this->assertEquals(0,count(PasswordRecovery::FindAll()));
 
 		// password recovery is disabled for the superadmin account
@@ -61,6 +62,30 @@ class TcPasswordRecoveries extends TcBase{
 		$password_recovery = PasswordRecovery::FindFirst(array("order_by" => "id DESC"));
 		$this->assertEquals($rambo->getId(),$password_recovery->getUserId());
 		$this->assertEquals($rambo->getEmail(),$password_recovery->getEmail());
+	}
+
+	function test_create_new_throttling_after_repeated_failed_attempts(){
+		$client = $this->client;
+
+		// MAX_INVALID_LOGIN_ATTEMPTS (default 5) failed attempts are let through normally
+		for($i = 0; $i < 5; $i++){
+			$ctrl = $client->post("password_recoveries/create_new",array(
+				"login" => "nonexistent.user.$i", // a different, unknown login each time
+			));
+			$this->assertEquals(200,$client->getStatusCode());
+			$this->assertTrue($ctrl->form->has_errors());
+			$this->assertStringContains("There is no such user",$client->getContent());
+		}
+
+		// the next attempt gets throttled, even for a valid, allowed user
+		$rambo = $this->users["rambo"];
+		$ctrl = $client->post("password_recoveries/create_new",array(
+			"login" => $rambo->getLogin(),
+		));
+		$this->assertEquals(200,$client->getStatusCode());
+		$this->assertTrue($ctrl->form->has_errors());
+		$this->assertStringContains("Delay the form submission",$client->getContent());
+		$this->assertEquals(0,count(PasswordRecovery::FindAll()));
 	}
 
 	function test_recovery_with_invalid_token(){

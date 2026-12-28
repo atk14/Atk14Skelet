@@ -7,22 +7,27 @@ class PasswordRecoveriesController extends ApplicationController{
 		$this->head_tags->setCanonical($this->_build_canonical_url());
 
 		if($this->request->post() && ($d = $this->form->validate($this->params))){
+			if(InvalidPasswordAttempt::IsRemoteAddressBlocked($this->request->getRemoteAddr(),$release_time,["purpose" => "password_recovery"])){
+				$this->form->set_error(InvalidPasswordAttempt::BuildNextAttemptDelayMessage($release_time,"form"));
+				return;
+			}
+
 			($user = User::FindByLogin($d["login"])) ||
 			($user = User::FindByEmail($d["login"],array("order_by" => "created_at DESC")));
 			if(!$user){
+				InvalidPasswordAttempt::CreateNewRecord(array(
+					"purpose" => "password_recovery",
+					"object_key" => $d["login"],
+				));
 				$this->form->set_error("login",_("There is no such user with the given login or email"));
-				return;
-			}
-			if(!$user->isActive()){
-				$this->form->set_error("login",_("This user account has been deactivated. Password recovery process can not be started."));
-				return;
-			}
-			if(!$user->getEmail()){
-				$this->form->set_error("login",_("Password recovery can not be initiated for this user. Email address is not set."));
 				return;
 			}
 
 			if(!$user->isPasswordRecoveryAllowed()){
+				InvalidPasswordAttempt::CreateNewRecord(array(
+					"purpose" => "password_recovery",
+					"object_key" => $d["login"],
+				));
 				$this->form->set_error(_("Password reset for this user is disabled"));
 				return;
 			}
